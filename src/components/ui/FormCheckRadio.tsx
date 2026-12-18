@@ -66,10 +66,25 @@ const checkboxSizeClasses: Record<CheckSize, { input: string; label: string }> =
   lg: { input: "h-5 w-5", label: "text-base" },
 };
 
-const switchSizeClasses: Record<CheckSize, { track: string; thumb: string; translate: string }> = {
-  sm: { track: "h-4 w-7", thumb: "h-3 w-3", translate: "translate-x-3" },
-  md: { track: "h-5 w-9", thumb: "h-4 w-4", translate: "translate-x-4" },
-  lg: { track: "h-6 w-11", thumb: "h-5 w-5", translate: "translate-x-5" },
+const switchSizeClasses: Record<
+  CheckSize,
+  { track: string; thumb: string; peerTranslate: string }
+> = {
+  sm: {
+    track: "h-4 w-7",
+    thumb: "h-3 w-3",
+    peerTranslate: "peer-checked:translate-x-3",
+  },
+  md: {
+    track: "h-5 w-9",
+    thumb: "h-4 w-4",
+    peerTranslate: "peer-checked:translate-x-4",
+  },
+  lg: {
+    track: "h-6 w-11",
+    thumb: "h-5 w-5",
+    peerTranslate: "peer-checked:translate-x-5",
+  },
 };
 
 
@@ -563,8 +578,8 @@ export const FormSwitch = forwardRef<HTMLInputElement, FormSwitchProps>(
                 switchSize.track,
                 borderRadius,
                 "bg-[var(--default,#E2E8EE)]",
-                "peer-checked:bg-[--switch-color]",
-                "peer-focus-visible:ring-2 peer-focus-visible:ring-[--switch-color] peer-focus-visible:ring-offset-1",
+                "peer-checked:bg-[var(--switch-color)]",
+                "peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--switch-color)] peer-focus-visible:ring-offset-1",
                 "peer-disabled:opacity-60",
                 isInvalid ? "ring-1 ring-[var(--danger,#FF6757)]" : "",
               ].join(" ")}
@@ -577,10 +592,10 @@ export const FormSwitch = forwardRef<HTMLInputElement, FormSwitchProps>(
             <span
               className={[
                 "pointer-events-none absolute left-0.5 top-1/2 -translate-y-1/2",
-                "inline-block bg-white shadow-sm transition-transform duration-200",
+                "inline-block bg-white shadow-sm transition-all duration-200",
                 switchSize.thumb,
                 thumbRadius,
-                `peer-checked:${switchSize.translate}`,
+                switchSize.peerTranslate,
               ].join(" ")}
             />
           </span>

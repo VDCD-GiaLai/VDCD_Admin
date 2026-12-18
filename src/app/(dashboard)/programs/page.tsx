@@ -688,9 +688,6 @@ export default function ProgramsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="mb-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-              Danh mục 1 • Cột trái Mega Menu
-            </span>
             <h1 className="text-xl font-bold text-text">
               Quản lý Hoạt động (Bài viết &amp; Cột 1 Menu)
             </h1>

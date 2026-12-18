@@ -74,12 +74,23 @@ function flattenGroupItems(group?: MegaMenuSolutionItem): MegaMenuSectionItem[] 
         ? { label: it, isActive: true }
         : {
             label: it.label,
-            href: it.href,
+            ...(it.href ? { href: it.href } : {}),
             isActive: it.isActive !== false,
-            solutionId: it.solutionId ?? null,
+            ...(it.solutionId ? { solutionId: it.solutionId } : {}),
           },
     ),
   );
+}
+
+function sanitizeSectionItems(
+  items: MegaMenuSectionItem[],
+): MegaMenuSectionItem[] {
+  return items.map((it) => ({
+    label: it.label,
+    ...(it.href ? { href: it.href } : {}),
+    isActive: it.isActive !== false,
+    ...(it.solutionId ? { solutionId: it.solutionId } : {}),
+  }));
 }
 
 function findArticleByHrefOrId(
@@ -412,73 +423,94 @@ function SortableGroupChildRow({
       {/* Thao tác */}
       <td className="w-28 px-2.5 py-2.5 text-center">
         <div className="flex items-center justify-center gap-1">
-          {linkedArticle && (
-            <button
-              type="button"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 cursor-pointer"
-              aria-label="Sửa bài viết"
-              title="Sửa bài viết Giải pháp"
-              onClick={() => onEditArticle(linkedArticle.id)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-4 w-4"
+          {linkedArticle ? (
+            <>
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 cursor-pointer"
+                aria-label="Sửa bài viết"
+                title="Sửa bài viết Giải pháp"
+                onClick={() => onEditArticle(linkedArticle.id)}
               >
-                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
-              </svg>
-            </button>
-          )}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                </svg>
+              </button>
 
-          {canUpdateMenu && (
-            <button
-              type="button"
-              onClick={() => onUnassign(index)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-muted hover:text-text cursor-pointer"
-              title={
-                linkedArticle
-                  ? "Bỏ khỏi nhóm này (đưa về Chưa gắn nhóm, không xoá bài viết)"
-                  : "Xoá dòng này khỏi nhóm"
-              }
-              aria-label="Bỏ khỏi nhóm"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-4 w-4"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M7.793 2.232a.75.75 0 01-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 010 10.75H10.75a.75.75 0 010-1.5h2.875a3.875 3.875 0 000-7.75H3.622l4.146 3.957a.75.75 0 01-1.036 1.085l-5.5-5.25a.75.75 0 010-1.085l5.5-5.25a.75.75 0 011.06.025z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
-          )}
+              {canUpdateMenu && (
+                <button
+                  type="button"
+                  onClick={() => onUnassign(index)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-muted hover:text-text cursor-pointer"
+                  title="Bỏ khỏi nhóm này (đưa về Chưa gắn nhóm, không xoá bài viết)"
+                  aria-label="Bỏ khỏi nhóm"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="h-4 w-4"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M7.793 2.232a.75.75 0 01-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 010 10.75H10.75a.75.75 0 010-1.5h2.875a3.875 3.875 0 000-7.75H3.622l4.146 3.957a.75.75 0 01-1.036 1.085l-5.5-5.25a.75.75 0 010-1.085l5.5-5.25a.75.75 0 011.06.025z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </button>
+              )}
 
-          {linkedArticle && canDeleteArticle && (
-            <button
-              type="button"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
-              aria-label="Xoá bài viết"
-              title="Xoá vĩnh viễn bài viết này"
-              onClick={() => onDeleteArticle(linkedArticle)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-4 w-4"
+              {canDeleteArticle && (
+                <button
+                  type="button"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
+                  aria-label="Xoá bài viết"
+                  title="Xoá vĩnh viễn bài viết này"
+                  onClick={() => onDeleteArticle(linkedArticle)}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="h-4 w-4"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </button>
+              )}
+            </>
+          ) : (
+            canUpdateMenu && (
+              <button
+                type="button"
+                onClick={() => onUnassign(index)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
+                aria-label="Xoá dòng tuỳ chỉnh"
+                title="Xoá dòng liên kết / chữ tuỳ chỉnh này"
               >
-                <path
-                  fillRule="evenodd"
-                  d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </button>
+            )
           )}
         </div>
       </td>
@@ -724,8 +756,9 @@ function SolutionsPageInner() {
 
   const [showPreview, setShowPreview] = useState(false);
   // activeFolder = groupId | "__unassigned__" | "__all__"
-  const [activeFolderState, setActiveFolderState] =
-    useState<string>(initialGroupParam);
+  const [activeFolderState, setActiveFolderState] = useState<string | null>(
+    null,
+  );
 
   // Filters when viewing "__all__" or "__unassigned__"
   const [filterFieldId, setFilterFieldId] = useState<string>("");
@@ -771,17 +804,15 @@ function SolutionsPageInner() {
     megaMenuData?.defaultSolutionId ?? groups[0]?.id ?? null;
 
   const activeFolder = useMemo(() => {
-    if (
-      activeFolderState === "__unassigned__" ||
-      activeFolderState === "__all__"
-    ) {
-      return activeFolderState;
+    const requested = activeFolderState ?? (initialGroupParam || null);
+    if (requested === "__unassigned__" || requested === "__all__") {
+      return requested;
     }
-    if (activeFolderState && groups.some((g) => g.id === activeFolderState)) {
-      return activeFolderState;
+    if (requested && groups.some((g) => g.id === requested)) {
+      return requested;
     }
     return defaultSolutionId ?? groups[0]?.id ?? "__all__";
-  }, [activeFolderState, defaultSolutionId, groups]);
+  }, [activeFolderState, defaultSolutionId, groups, initialGroupParam]);
 
   const currentGroup = groups.find((g) => g.id === activeFolder);
   const currentChildItems = useMemo(
@@ -890,6 +921,10 @@ function SolutionsPageInner() {
       const normalized = nextGroups.map((g, idx) => ({
         ...g,
         order: idx + 1,
+        sections: (g.sections ?? []).map((sec) => ({
+          title: sec.title ?? "",
+          items: sanitizeSectionItems(sec.items ?? []),
+        })),
       }));
       updateFullMenuMutation.mutate(
         {
@@ -1058,10 +1093,11 @@ function SolutionsPageInner() {
       msg = "Đã cập nhật danh sách Cột 3",
     ) => {
       const sectionTitle = group.sections?.[0]?.title ?? "";
+      const cleanedItems = sanitizeSectionItems(nextItems);
       updateDetailsMutation.mutate(
         {
           solutionId: group.id,
-          sections: [{ title: sectionTitle, items: nextItems }],
+          sections: [{ title: sectionTitle, items: cleanedItems }],
           cta: nextCta,
         },
         {
@@ -1382,9 +1418,6 @@ function SolutionsPageInner() {
         {/* Page Header (Unified with Hoạt động!) */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="mb-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-              Danh mục 2 &amp; 3 • Đồng bộ thao tác như trang Hoạt động
-            </span>
             <h1 className="text-xl font-bold text-text">
               Quản lý Giải pháp (Nhóm Cột 2, Mục con Cột 3 &amp; Bài viết)
             </h1>
@@ -1764,31 +1797,34 @@ function SolutionsPageInner() {
                           items={currentChildItems.map((_, i) => `child-${i}`)}
                           strategy={verticalListSortingStrategy}
                         >
-                          {currentChildItems.map((item, idx) => (
-                            <SortableGroupChildRow
-                              key={`child-${idx}`}
-                              rowId={`child-${idx}`}
-                              item={item}
-                              index={idx}
-                              linkedArticle={findArticleByHrefOrId(
-                                allSolutions,
-                                item.href,
-                                item.solutionId,
-                              )}
-                              canUpdateMenu={canUpdateMenu}
-                              canDeleteArticle={canDelete}
-                              isPublishing={publishMutation.isPending}
-                              onPublish={handlePublish}
-                              onSaveLabel={handleSaveChildLabel}
-                              onSaveHref={handleSaveChildHref}
-                              onToggleCol3={handleToggleChildCol3}
-                              onUnassign={handleUnassignChild}
-                              onDeleteArticle={(art) => setDeleteTarget(art)}
-                              onEditArticle={(id) =>
-                                router.push(`/solutions/${id}`)
-                              }
-                            />
-                          ))}
+                          {currentChildItems.map((item, idx) => {
+                            const stableKey = `${item.solutionId || item.href || item.label}::${idx}`;
+                            return (
+                              <SortableGroupChildRow
+                                key={stableKey}
+                                rowId={`child-${idx}`}
+                                item={item}
+                                index={idx}
+                                linkedArticle={findArticleByHrefOrId(
+                                  allSolutions,
+                                  item.href,
+                                  item.solutionId,
+                                )}
+                                canUpdateMenu={canUpdateMenu}
+                                canDeleteArticle={canDelete}
+                                isPublishing={publishMutation.isPending}
+                                onPublish={handlePublish}
+                                onSaveLabel={handleSaveChildLabel}
+                                onSaveHref={handleSaveChildHref}
+                                onToggleCol3={handleToggleChildCol3}
+                                onUnassign={handleUnassignChild}
+                                onDeleteArticle={(art) => setDeleteTarget(art)}
+                                onEditArticle={(id) =>
+                                  router.push(`/solutions/${id}`)
+                                }
+                              />
+                            );
+                          })}
                         </SortableContext>
                       )}
                     </tbody>
