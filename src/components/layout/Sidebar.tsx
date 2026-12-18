@@ -20,19 +20,30 @@ export interface MenuSingleItem {
   hidden?: boolean;
 }
 
+export interface MenuSubItem {
+  label: string;
+  href: string;
+  roles?: AdminRole[];
+  hidden?: boolean;
+}
+
+export interface MenuSectionChild {
+  label: string;
+  href: string;
+  roles?: AdminRole[];
+  icon: React.ReactNode;
+  /** Cho phép ẩn tạm thời khỏi navigation menu mà không cần xóa cấu hình */
+  hidden?: boolean;
+  /** Submenu con xổ xuống (accordion) */
+  subItems?: MenuSubItem[];
+}
+
 export interface MenuSectionItem {
   label: string;
   type: "section";
   /** Roles that can see this section. Empty = all roles. */
   roles?: AdminRole[];
-  children: {
-    label: string;
-    href: string;
-    roles?: AdminRole[];
-    icon: React.ReactNode;
-    /** Cho phép ẩn tạm thời khỏi navigation menu mà không cần xóa cấu hình */
-    hidden?: boolean;
-  }[];
+  children: MenuSectionChild[];
 }
 
 export type MenuItem = MenuSingleItem | MenuSectionItem;
@@ -62,6 +73,28 @@ const MENU_ITEMS: MenuItem[] = [
         href: "/solutions",
         roles: ["superadmin", "editor"],
         icon: <LightbulbIcon />,
+        subItems: [
+          {
+            label: "Danh mục 1",
+            href: "/mega-menu/activities",
+            roles: ["superadmin", "editor"],
+          },
+          {
+            label: "Danh mục 2",
+            href: "/mega-menu/solutions",
+            roles: ["superadmin", "editor"],
+          },
+          {
+            label: "Danh mục 3",
+            href: "/mega-menu/details",
+            roles: ["superadmin", "editor"],
+          },
+          {
+            label: "Bài viết Giải pháp",
+            href: "/solutions",
+            roles: ["superadmin", "editor"],
+          },
+        ],
       },
       {
         label: "Dự án",
@@ -201,9 +234,17 @@ export function Sidebar({ userRole }: SidebarProps) {
   const pathname = usePathname();
   const isCollapsed = useSidebarStore((s) => s.isCollapsed);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
   const toggleSection = (label: string) => {
     setCollapsedSections((prev) => ({
+      ...prev,
+      [label]: !prev[label],
+    }));
+  };
+
+  const toggleGroup = (label: string) => {
+    setExpandedGroups((prev) => ({
       ...prev,
       [label]: !prev[label],
     }));
@@ -218,11 +259,21 @@ export function Sidebar({ userRole }: SidebarProps) {
           return null;
         }
         // Filter children
-        const visibleChildren = item.children.filter(
-          (child) =>
-            !child.hidden &&
-            (!child.roles || child.roles.length === 0 || child.roles.includes(userRole)),
-        );
+        const visibleChildren = item.children
+          .filter(
+            (child) =>
+              !child.hidden &&
+              (!child.roles || child.roles.length === 0 || child.roles.includes(userRole)),
+          )
+          .map((child) => {
+            if (!child.subItems) return child;
+            const visibleSubItems = child.subItems.filter(
+              (sub) =>
+                !sub.hidden &&
+                (!sub.roles || sub.roles.length === 0 || sub.roles.includes(userRole)),
+            );
+            return { ...child, subItems: visibleSubItems };
+          });
         if (visibleChildren.length === 0) return null;
         return {
           ...item,
@@ -265,9 +316,12 @@ export function Sidebar({ userRole }: SidebarProps) {
       <nav className="flex-1 overflow-y-auto p-3 space-y-3 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border hover:[&::-webkit-scrollbar-thumb]:bg-text-muted/40 [&::-webkit-scrollbar-track]:bg-transparent">
         {visibleMenuItems.map((item) => {
           if (item.type === "section") {
-            const hasActiveChild = item.children.some(
-              (c) => c.href === "/" ? pathname === "/" : pathname.startsWith(c.href),
-            );
+            const hasActiveChild = item.children.some((c) => {
+              if (c.subItems && c.subItems.length > 0) {
+                return c.subItems.some((sub) => pathname.startsWith(sub.href));
+              }
+              return c.href === "/" ? pathname === "/" : pathname.startsWith(c.href);
+            });
             // Section is open by default, user can collapse it unless it has the active route
             const isSectionCollapsed = Boolean(collapsedSections[item.label]) && !hasActiveChild;
 
@@ -323,8 +377,68 @@ export function Sidebar({ userRole }: SidebarProps) {
                 {!isSectionCollapsed && (
                   <ul className="flex flex-col gap-0.5">
                     {item.children.map((child) => {
-                      const isActive =
-                        child.href === "/" ? pathname === "/" : pathname.startsWith(child.href);
+                      const hasSubItems = Boolean(child.subItems && child.subItems.length > 0);
+                      const hasActiveSub = hasSubItems
+                        ? child.subItems!.some((sub) => pathname.startsWith(sub.href))
+                        : false;
+                      const isActive = hasSubItems
+                        ? hasActiveSub
+                        : child.href === "/"
+                          ? pathname === "/"
+                          : pathname.startsWith(child.href);
+                      const isGroupOpen =
+                        expandedGroups[child.label] !== undefined
+                          ? expandedGroups[child.label]
+                          : hasActiveSub;
+
+                      if (hasSubItems) {
+                        return (
+                          <li key={child.label} className="space-y-0.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleGroup(child.label)}
+                              className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-[13px] transition-colors cursor-pointer ${
+                                isActive || isGroupOpen
+                                  ? "bg-primary font-medium text-primary-fg shadow-2xs"
+                                  : "text-menu-text hover:bg-surface-muted hover:text-text"
+                              }`}
+                            >
+                              <span className="flex items-center gap-3 min-w-0">
+                                <span className="h-4.5 w-4.5 shrink-0">{child.icon}</span>
+                                <span className="truncate">{child.label}</span>
+                              </span>
+                              <ChevronDownIcon
+                                className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                                  isGroupOpen ? "rotate-0" : "-rotate-90"
+                                }`}
+                              />
+                            </button>
+
+                            {isGroupOpen && (
+                              <ul className="ml-5 flex flex-col gap-0.5 border-l border-border/70 pl-2.5 py-0.5">
+                                {child.subItems!.map((sub) => {
+                                  const isSubActive = pathname.startsWith(sub.href);
+                                  return (
+                                    <li key={sub.href}>
+                                      <Link
+                                        href={sub.href}
+                                        className={`block rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors ${
+                                          isSubActive
+                                            ? "font-semibold text-primary bg-primary/10"
+                                            : "text-menu-text hover:bg-surface-muted hover:text-text"
+                                        }`}
+                                      >
+                                        {sub.label}
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </li>
+                        );
+                      }
+
                       return (
                         <li key={child.href}>
                           <Link

@@ -17,6 +17,7 @@ export const PERMISSIONS: Record<AdminRole, readonly string[]> = {
     "operation-fields:update",
     "programs:*:except-delete",
     "solutions:*:except-delete",
+    "mega-menu:*",
     "projects:*:except-delete",
     "articles:*:except-delete",
     "jobs:*:except-delete",
