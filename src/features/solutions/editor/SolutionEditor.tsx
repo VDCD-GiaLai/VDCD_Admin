@@ -659,9 +659,22 @@ export function SolutionEditor({
             reorderSolutionsMutation.mutate(reorderedItems);
           }
 
-          // Auto-attach to Mega Menu group if created from Split-View group
+          // Auto-attach to Mega Menu group if created from a specific group tab
           const targetGroupId = assignGroupId || assignOverviewGroupId;
-          if (targetGroupId && submitData.slug) {
+          const createdObj = (
+            (createdSolution as unknown as { data?: Solution })?.data ??
+            createdSolution
+          ) as Partial<Solution> | undefined;
+          const resolvedId = createdObj?.id || solutionId || null;
+          const resolvedSlug =
+            createdObj?.slug ||
+            (typeof submitData.slug === "string" && submitData.slug.trim()
+              ? submitData.slug.trim()
+              : slugifyVietnamese(String(submitData.title || "")));
+          const resolvedTitle =
+            createdObj?.title || String(submitData.title || "");
+
+          if (targetGroupId && (resolvedSlug || resolvedId)) {
             try {
               const currentMenu = await clientFetch<MegaMenuConfig>(
                 "/api/mega-menu/admin",
@@ -670,53 +683,78 @@ export function SolutionEditor({
                 (g) => g.id === targetGroupId,
               );
               if (group) {
+                let updatedMenu: MegaMenuConfig | null = null;
                 if (assignOverviewGroupId) {
                   const updatedSolutions = currentMenu.solutions.map((g) =>
                     g.id === targetGroupId
                       ? {
                           ...g,
-                          solutionId: solutionId ?? g.solutionId ?? null,
+                          solutionId: resolvedId ?? g.solutionId ?? null,
                           cta: {
                             label:
                               g.cta?.label || `Xem giải pháp ${g.name}`,
-                            href: `/solution/${submitData.slug}`,
+                            href: resolvedSlug
+                              ? `/solution/${resolvedSlug}`
+                              : g.cta?.href || "/solution",
                           },
                         }
                       : g,
                   );
-                  await clientFetch<MegaMenuConfig>("/api/mega-menu", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                      solutions: updatedSolutions,
-                      defaultSolutionId: currentMenu.defaultSolutionId,
-                    }),
-                  });
-                } else if (assignGroupId) {
-                  const existingItems = (group.sections ?? []).flatMap(
-                    (sec) => sec.items ?? [],
+                  updatedMenu = await clientFetch<MegaMenuConfig>(
+                    "/api/mega-menu",
+                    {
+                      method: "PUT",
+                      body: JSON.stringify({
+                        solutions: updatedSolutions,
+                        defaultSolutionId: currentMenu.defaultSolutionId,
+                      }),
+                    },
                   );
+                } else if (assignGroupId) {
+                  const existingItems = (group.sections ?? [])
+                    .flatMap((sec) => sec.items ?? [])
+                    .map((it) =>
+                      typeof it === "string"
+                        ? { label: it, isActive: true }
+                        : {
+                            label: it.label,
+                            ...(it.href ? { href: it.href } : {}),
+                            isActive: it.isActive !== false,
+                            ...(it.solutionId
+                              ? { solutionId: it.solutionId }
+                              : {}),
+                          },
+                    );
                   const nextSections = [
                     {
                       title: group.sections?.[0]?.title ?? "",
                       items: [
                         ...existingItems,
                         {
-                          label: submitData.title,
-                          href: `/solution/${submitData.slug}`,
+                          label: resolvedTitle,
+                          ...(resolvedSlug
+                            ? { href: `/solution/${resolvedSlug}` }
+                            : {}),
                           isActive: true,
-                          solutionId: solutionId ?? null,
+                          ...(resolvedId ? { solutionId: resolvedId } : {}),
                         },
                       ],
                     },
                   ];
-                  await clientFetch<MegaMenuConfig>("/api/mega-menu/details", {
-                    method: "PATCH",
-                    body: JSON.stringify({
-                      solutionId: targetGroupId,
-                      sections: nextSections,
-                      cta: group.cta,
-                    }),
-                  });
+                  updatedMenu = await clientFetch<MegaMenuConfig>(
+                    "/api/mega-menu/details",
+                    {
+                      method: "PATCH",
+                      body: JSON.stringify({
+                        solutionId: targetGroupId,
+                        sections: nextSections,
+                        cta: group.cta,
+                      }),
+                    },
+                  );
+                }
+                if (updatedMenu) {
+                  queryClient.setQueryData(megaMenuKeys.admin(), updatedMenu);
                 }
                 await queryClient.invalidateQueries({
                   queryKey: megaMenuKeys.all,
