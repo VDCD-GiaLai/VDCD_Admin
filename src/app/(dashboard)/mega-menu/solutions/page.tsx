@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@heroui/react";
 import { AppButton, FormInput, FormSwitch, Spinner, useToast } from "@/components/ui";
@@ -43,16 +43,24 @@ export default function MegaMenuSolutionsPage() {
   const { data: solutionsData } = useSolutions({ limit: 100 });
   const updateMutation = useUpdateMegaMenuSolutions();
 
-  const [items, setItems] = useState<MegaMenuSolutionItem[]>([]);
-  const [defaultId, setDefaultId] = useState<string | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
+  const [draftItems, setDraftItems] = useState<MegaMenuSolutionItem[] | null>(
+    null,
+  );
+  const [draftDefaultId, setDraftDefaultId] = useState<
+    string | null | undefined
+  >(undefined);
 
-  useEffect(() => {
-    if (data && !isDirty) {
-      setItems([...data.solutions].sort((a, b) => a.order - b.order));
-      setDefaultId(data.defaultSolutionId ?? data.solutions[0]?.id ?? null);
-    }
-  }, [data, isDirty]);
+  const items = useMemo(
+    () =>
+      draftItems ??
+      [...(data?.solutions ?? [])].sort((a, b) => a.order - b.order),
+    [draftItems, data?.solutions],
+  );
+  const defaultId =
+    draftDefaultId !== undefined
+      ? draftDefaultId
+      : (data?.defaultSolutionId ?? data?.solutions[0]?.id ?? null);
+  const isDirty = draftItems !== null || draftDefaultId !== undefined;
 
   const existingSolutions = solutionsData?.items ?? [];
 
@@ -60,17 +68,17 @@ export default function MegaMenuSolutionsPage() {
     index: number,
     patch: Partial<MegaMenuSolutionItem>,
   ) => {
-    setItems((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item)),
+    setDraftItems((prev) =>
+      (prev ?? items).map((item, idx) =>
+        idx === index ? { ...item, ...patch } : item,
+      ),
     );
-    setIsDirty(true);
   };
 
   const handleAdd = () => {
     const next = createEmptySolution(items.length + 1);
-    setItems((prev) => [...prev, next]);
-    if (!defaultId) setDefaultId(next.id);
-    setIsDirty(true);
+    setDraftItems((prev) => [...(prev ?? items), next]);
+    if (!defaultId) setDraftDefaultId(next.id);
   };
 
   const handlePickSolution = (solutionId: string) => {
@@ -89,9 +97,8 @@ export default function MegaMenuSolutionsPage() {
         href: `/solution/${sol.slug}`,
       },
     };
-    setItems((prev) => [...prev, newItem]);
-    if (!defaultId) setDefaultId(newItem.id);
-    setIsDirty(true);
+    setDraftItems((prev) => [...(prev ?? items), newItem]);
+    if (!defaultId) setDraftDefaultId(newItem.id);
   };
 
   const handleRemove = (index: number) => {
@@ -99,23 +106,21 @@ export default function MegaMenuSolutionsPage() {
     const next = items
       .filter((_, idx) => idx !== index)
       .map((item, idx) => ({ ...item, order: idx + 1 }));
-    setItems(next);
+    setDraftItems(next);
     if (removed && defaultId === removed.id) {
-      setDefaultId(next[0]?.id ?? null);
+      setDraftDefaultId(next[0]?.id ?? null);
     }
-    setIsDirty(true);
   };
 
   const handleMove = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= items.length) return;
-    setItems((prev) => {
-      const next = [...prev];
+    setDraftItems((prev) => {
+      const next = [...(prev ?? items)];
       const [moved] = next.splice(index, 1);
       next.splice(target, 0, moved);
       return next.map((item, idx) => ({ ...item, order: idx + 1 }));
     });
-    setIsDirty(true);
   };
 
   const handleSave = async () => {
@@ -143,7 +148,8 @@ export default function MegaMenuSolutionsPage() {
         solutions: cleaned,
         defaultSolutionId: defaultId,
       });
-      setIsDirty(false);
+      setDraftItems(null);
+      setDraftDefaultId(undefined);
       toast({
         color: "success",
         title: "Đã lưu Danh mục 2 (Giải pháp)",
@@ -269,10 +275,7 @@ export default function MegaMenuSolutionsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setDefaultId(item.id);
-                          setIsDirty(true);
-                        }}
+                        onClick={() => setDraftDefaultId(item.id)}
                         disabled={!canUpdate}
                         className={`rounded-full px-2.5 py-0.5 text-xs font-medium border transition-colors cursor-pointer ${
                           isDefault
