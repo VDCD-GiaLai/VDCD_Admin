@@ -11,7 +11,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   "": "Dashboard",
   organization: "Tổ chức",
   "operation-fields": "Lĩnh vực hoạt động",
-  programs: "Chương trình",
+  programs: "Hoạt động",
   solutions: "Giải pháp",
   "mega-menu": "Giải pháp (Mega Menu)",
   activities: "Danh mục 1 (Hoạt động)",

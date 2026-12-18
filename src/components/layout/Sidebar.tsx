@@ -63,34 +63,18 @@ const MENU_ITEMS: MenuItem[] = [
     type: "section",
     children: [
       {
-        label: "Hoạt động",
-        href: "/programs",
-        roles: ["superadmin", "editor"],
-        icon: <FolderIcon />,
-      },
-      {
         label: "Giải pháp",
         href: "/solutions",
         roles: ["superadmin", "editor"],
         icon: <LightbulbIcon />,
         subItems: [
           {
-            label: "Danh mục 1",
-            href: "/mega-menu/activities",
+            label: "1. Hoạt động",
+            href: "/programs",
             roles: ["superadmin", "editor"],
           },
           {
-            label: "Danh mục 2",
-            href: "/mega-menu/solutions",
-            roles: ["superadmin", "editor"],
-          },
-          {
-            label: "Danh mục 3",
-            href: "/mega-menu/details",
-            roles: ["superadmin", "editor"],
-          },
-          {
-            label: "Bài viết Giải pháp",
+            label: "2. Giải pháp",
             href: "/solutions",
             roles: ["superadmin", "editor"],
           },
@@ -533,14 +517,6 @@ function LayersIcon() {
       <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
       <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
       <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
-    </svg>
-  );
-}
-
-function FolderIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4.5 w-4.5">
-      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
     </svg>
   );
 }

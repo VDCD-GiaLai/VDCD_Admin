@@ -19,14 +19,17 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AppButton, Spinner, DropdownSelect } from "@/components/ui";
-import { useToast } from "@/components/ui";
 import {
+  AppButton,
+  Spinner,
+  DropdownSelect,
+  FormSwitch,
   Modal,
   ModalContent,
   ModalHeader,
   ModalBody,
   ModalFooter,
+  useToast,
 } from "@/components/ui";
 import { PublishToggle, TablePagination } from "@/components/shared";
 import {
@@ -37,10 +40,26 @@ import {
   programKeys,
   type ProgramFilters,
 } from "@/features/programs/api";
+import {
+  useMegaMenuAdmin,
+  useUpdateMegaMenuActivities,
+} from "@/features/mega-menu/api";
+import { MegaMenuWebPreview } from "@/features/mega-menu/MegaMenuWebPreview";
 import { useOperationFields } from "@/features/operation-fields/api";
 import { usePermission } from "@/hooks/usePermission";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Program } from "@/types/program";
+import type { MegaMenuActivityItem } from "@/types/mega-menu";
+
+function findMatchingActivity(
+  program: Program,
+  activities: MegaMenuActivityItem[],
+): MegaMenuActivityItem | undefined {
+  return activities.find(
+    (a) =>
+      a.programId === program.id || a.href === `/programs/${program.slug}`,
+  );
+}
 
 // ─── Sortable Row ────────────────────────────────────────────
 
@@ -54,6 +73,10 @@ function SortableProgramRow({
   isPublishing,
   onDelete,
   canDelete,
+  canUpdateMenu,
+  menuItem,
+  onToggleMenu,
+  onSaveMenuLabel,
   router,
 }: {
   program: Program;
@@ -65,6 +88,10 @@ function SortableProgramRow({
   isPublishing: boolean;
   onDelete: () => void;
   canDelete: boolean;
+  canUpdateMenu: boolean;
+  menuItem?: MegaMenuActivityItem;
+  onToggleMenu: (program: Program, show: boolean, customLabel?: string) => void;
+  onSaveMenuLabel: (program: Program, label: string) => void;
   router: ReturnType<typeof useRouter>;
 }) {
   const {
@@ -79,6 +106,10 @@ function SortableProgramRow({
     disabled: isDragDisabled,
   });
 
+  const [draftLabel, setDraftLabel] = useState<string | null>(null);
+  const currentLabel = draftLabel ?? menuItem?.label ?? program.title;
+  const isShownInMenu = Boolean(menuItem && menuItem.isActive !== false);
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -87,6 +118,15 @@ function SortableProgramRow({
   };
 
   const displayOrder = program.order ?? (page - 1) * limit + index + 1;
+
+  const commitLabel = () => {
+    if (draftLabel === null) return;
+    const trimmed = draftLabel.trim() || program.title;
+    setDraftLabel(null);
+    if (trimmed !== (menuItem?.label ?? program.title)) {
+      onSaveMenuLabel(program, trimmed);
+    }
+  };
 
   return (
     <tr
@@ -120,7 +160,7 @@ function SortableProgramRow({
           <button
             type="button"
             className="inline-flex cursor-grab items-center justify-center rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text active:cursor-grabbing"
-            title="Kéo thả để sắp xếp vị trí hiển thị"
+            title="Kéo thả để sắp xếp vị trí hiển thị & thứ tự Cột 1 Menu"
             aria-label="Kéo thả sắp xếp"
             {...attributes}
             {...listeners}
@@ -142,14 +182,14 @@ function SortableProgramRow({
       </td>
 
       {/* STT / Order Badge */}
-      <td className="w-14 px-3 py-2.5 text-center">
+      <td className="w-12 px-2 py-2.5 text-center">
         <span className="inline-flex items-center justify-center rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-text-muted">
           #{displayOrder}
         </span>
       </td>
 
       {/* Thumbnail */}
-      <td className="w-16 px-3 py-2.5">
+      <td className="w-16 px-2.5 py-2.5">
         <div className="h-10 w-14 overflow-hidden rounded-md border border-border bg-surface-muted">
           {program.thumbnail ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -160,50 +200,49 @@ function SortableProgramRow({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-text-muted/40">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-5 w-5"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M1 5.25A2.25 2.25 0 013.25 3h13.5A2.25 2.25 0 0119 5.25v9.5A2.25 2.25 0 0116.75 17H3.25A2.25 2.25 0 011 14.75v-9.5zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 00.75-.75v-2.69l-2.22-2.22a.75.75 0 00-1.06 0l-1.91 1.91a.75.75 0 01-1.06 0l-3.38-3.38a.75.75 0 00-1.06 0L2.5 11.06zm10.25-4.81a1.25 1.25 0 11-2.5 0 1.25 1.25 0 012.5 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              —
             </div>
           )}
         </div>
       </td>
 
-      {/* Title & Short Description */}
+      {/* Title & Slug */}
       <td className="px-3 py-2.5">
         <div>
           <button
             type="button"
-            className="text-left font-medium text-text hover:text-primary hover:underline transition-colors"
+            className="text-left font-medium text-text hover:text-primary hover:underline transition-colors cursor-pointer"
             onClick={() => router.push(`/programs/${program.id}`)}
           >
             {program.title}
           </button>
-          {program.shortDescription && (
-            <p className="mt-0.5 line-clamp-1 text-xs text-text-muted">
-              {program.shortDescription}
-            </p>
-          )}
+          <p className="mt-0.5 line-clamp-1 text-xs text-text-muted">
+            /programs/{program.slug}
+          </p>
         </div>
       </td>
 
-      {/* Field */}
-      <td className="px-3 py-2.5">
-        <span className="text-sm text-text-muted">
-          {program.field?.name ?? "—"}
-        </span>
+      {/* Short label on Mega Menu Column 1 */}
+      <td className="min-w-[210px] px-3 py-2.5">
+        <input
+          type="text"
+          value={currentLabel}
+          disabled={!canUpdateMenu}
+          onChange={(e) => setDraftLabel(e.target.value)}
+          onBlur={commitLabel}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.currentTarget.blur();
+            }
+          }}
+          placeholder={program.title}
+          title="Nhấn Enter hoặc click ra ngoài để lưu tên hiển thị trên Cột 1 Mega Menu"
+          className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text focus:border-primary focus:outline-none disabled:opacity-50"
+        />
       </td>
 
       {/* Publish status */}
-      <td className="w-28 px-3 py-2.5 text-center">
+      <td className="w-28 px-2.5 py-2.5 text-center">
         <PublishToggle
           isPublished={program.isPublished}
           onToggle={(val) => onPublish(program.id, val)}
@@ -211,13 +250,28 @@ function SortableProgramRow({
         />
       </td>
 
+      {/* Show in Mega Menu Column 1 */}
+      <td className="w-32 px-2.5 py-2.5 text-center">
+        <div className="inline-flex justify-center">
+          <FormSwitch
+            id={`switch-prog-menu-${program.id}`}
+            checked={isShownInMenu}
+            disabled={!canUpdateMenu}
+            onChange={(e) =>
+              onToggleMenu(program, e.target.checked, currentLabel)
+            }
+          />
+        </div>
+      </td>
+
       {/* Actions */}
-      <td className="w-24 px-3 py-2.5 text-center">
+      <td className="w-24 px-2.5 py-2.5 text-center">
         <div className="flex items-center justify-center gap-1">
           <button
             type="button"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10"
-            aria-label="Sửa"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 cursor-pointer"
+            aria-label="Sửa bài viết"
+            title="Sửa bài viết Hoạt động"
             onClick={() => router.push(`/programs/${program.id}`)}
           >
             <svg
@@ -232,8 +286,9 @@ function SortableProgramRow({
           {canDelete && (
             <button
               type="button"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
               aria-label="Xoá"
+              title="Xoá bài viết"
               onClick={onDelete}
             >
               <svg
@@ -266,16 +321,20 @@ export default function ProgramsPage() {
   const canCreate = usePermission("programs:create");
   const canDelete = usePermission("programs:delete");
   const canUpdate = usePermission("programs:update");
+  const canUpdateMenu = usePermission("mega-menu:update");
 
   // ── Filters ──────────────────────────────────────────────────
   const [filters, setFilters] = useState<ProgramFilters>({
     page: 1,
-    limit: 10,
+    limit: 20,
     fieldId: "",
     isPublished: "",
   });
 
   const { data: programsData, isLoading } = usePrograms(filters);
+  const { data: allProgramsData } = usePrograms({ limit: 100 });
+  const { data: megaMenuData } = useMegaMenuAdmin();
+  const updateActivitiesMutation = useUpdateMegaMenuActivities();
   const { data: operationFields } = useOperationFields();
   const deleteMutation = useDeleteProgram();
   const publishMutation = usePublishProgram();
@@ -283,8 +342,8 @@ export default function ProgramsPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
   const [localOrder, setLocalOrder] = useState<Program[] | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
-  // Check if filtering is active (reordering is only enabled when viewing unfiltered list)
   const isFiltered = Boolean(
     filters.fieldId ||
       (filters.isPublished !== "" && filters.isPublished !== undefined),
@@ -293,6 +352,22 @@ export default function ProgramsPage() {
   const displayedPrograms = useMemo(() => {
     return localOrder ?? (programsData?.items ?? []);
   }, [localOrder, programsData?.items]);
+
+  const activities = useMemo(
+    () => megaMenuData?.activities ?? [],
+    [megaMenuData?.activities],
+  );
+
+  // Orphaned custom menu items not tied to any existing program
+  const customOnlyActivities = useMemo(() => {
+    const allProgs = allProgramsData?.items ?? displayedPrograms;
+    return activities.filter(
+      (act) =>
+        !allProgs.some(
+          (p) => act.programId === p.id || act.href === `/programs/${p.slug}`,
+        ),
+    );
+  }, [activities, allProgramsData?.items, displayedPrograms]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -303,6 +378,165 @@ export default function ProgramsPage() {
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
+  );
+
+  // Sync Mega Menu activities order with programs list order
+  const syncActivitiesWithPrograms = useCallback(
+    (orderedPrograms: Program[], currentActivities: MegaMenuActivityItem[]) => {
+      const next: MegaMenuActivityItem[] = [];
+      const usedIds = new Set<string>();
+
+      orderedPrograms.forEach((prog, idx) => {
+        const match = findMatchingActivity(prog, currentActivities);
+        if (match) {
+          usedIds.add(match.id);
+          next.push({
+            ...match,
+            programId: prog.id,
+            href: `/programs/${prog.slug}`,
+            order: idx + 1,
+          });
+        }
+      });
+
+      currentActivities.forEach((act) => {
+        if (!usedIds.has(act.id)) {
+          next.push({ ...act, order: next.length + 1 });
+        }
+      });
+
+      return next.map((item, idx) => ({ ...item, order: idx + 1 }));
+    },
+    [],
+  );
+
+  const handleToggleMenu = useCallback(
+    (program: Program, show: boolean, customLabel?: string) => {
+      const allProgs = allProgramsData?.items ?? displayedPrograms;
+      const existing = findMatchingActivity(program, activities);
+      let updated: MegaMenuActivityItem[];
+
+      if (existing) {
+        updated = activities.map((a) =>
+          a.id === existing.id
+            ? {
+                ...a,
+                programId: program.id,
+                label: (customLabel ?? a.label).trim() || program.title,
+                href: `/programs/${program.slug}`,
+                isActive: show,
+              }
+            : a,
+        );
+      } else {
+        updated = [
+          ...activities,
+          {
+            id: `act-${program.id}`,
+            programId: program.id,
+            label: (customLabel ?? program.title).trim() || program.title,
+            href: `/programs/${program.slug}`,
+            order: activities.length + 1,
+            isActive: show,
+          },
+        ];
+      }
+
+      const synced = syncActivitiesWithPrograms(allProgs, updated);
+      updateActivitiesMutation.mutate(
+        { activities: synced },
+        {
+          onSuccess: () => {
+            toast({
+              title: show
+                ? "Đã bật hiển thị trên Cột 1 Mega Menu"
+                : "Đã ẩn khỏi Cột 1 Mega Menu",
+              color: "success",
+            });
+          },
+          onError: (err) => {
+            toast({
+              title: "Cập nhật Mega Menu thất bại",
+              description: err.message,
+              color: "danger",
+            });
+          },
+        },
+      );
+    },
+    [
+      activities,
+      allProgramsData?.items,
+      displayedPrograms,
+      syncActivitiesWithPrograms,
+      toast,
+      updateActivitiesMutation,
+    ],
+  );
+
+  const handleSaveMenuLabel = useCallback(
+    (program: Program, label: string) => {
+      const allProgs = allProgramsData?.items ?? displayedPrograms;
+      const existing = findMatchingActivity(program, activities);
+      if (!existing) {
+        // Save custom label in inactive state until toggled on, or keep if already shown
+        const next = syncActivitiesWithPrograms(allProgs, [
+          ...activities,
+          {
+            id: `act-${program.id}`,
+            programId: program.id,
+            label,
+            href: `/programs/${program.slug}`,
+            order: activities.length + 1,
+            isActive: false,
+          },
+        ]);
+        updateActivitiesMutation.mutate({ activities: next });
+        return;
+      }
+
+      const updated = activities.map((a) =>
+        a.id === existing.id
+          ? { ...a, label, programId: program.id, href: `/programs/${program.slug}` }
+          : a,
+      );
+      updateActivitiesMutation.mutate(
+        { activities: syncActivitiesWithPrograms(allProgs, updated) },
+        {
+          onSuccess: () => {
+            toast({
+              title: "Đã cập nhật tên hiển thị trên Menu",
+              color: "success",
+            });
+          },
+        },
+      );
+    },
+    [
+      activities,
+      allProgramsData?.items,
+      displayedPrograms,
+      syncActivitiesWithPrograms,
+      toast,
+      updateActivitiesMutation,
+    ],
+  );
+
+  const handleRemoveCustomActivity = useCallback(
+    (id: string) => {
+      const next = activities
+        .filter((a) => a.id !== id)
+        .map((a, idx) => ({ ...a, order: idx + 1 }));
+      updateActivitiesMutation.mutate(
+        { activities: next },
+        {
+          onSuccess: () => {
+            toast({ title: "Đã xoá mục liên kết tuỳ chỉnh", color: "success" });
+          },
+        },
+      );
+    },
+    [activities, toast, updateActivitiesMutation],
   );
 
   const handleDragEnd = useCallback(
@@ -318,7 +552,7 @@ export default function ProgramsPage() {
       const reordered = arrayMove(items, oldIdx, newIdx);
       setLocalOrder(reordered);
 
-      const baseOrder = ((filters.page || 1) - 1) * (filters.limit || 10);
+      const baseOrder = ((filters.page || 1) - 1) * (filters.limit || 20);
       const payload = reordered.map((p, i) => ({
         id: p.id,
         order: baseOrder + i + 1,
@@ -340,7 +574,17 @@ export default function ProgramsPage() {
             },
           );
           setLocalOrder(null);
-          toast({ title: "Đã cập nhật vị trí chương trình", color: "success" });
+
+          // Also sync Mega Menu Column 1 order if user has permission
+          if (canUpdateMenu && activities.length > 0) {
+            const synced = syncActivitiesWithPrograms(reordered, activities);
+            updateActivitiesMutation.mutate({ activities: synced });
+          }
+
+          toast({
+            title: "Đã cập nhật thứ tự Hoạt động & Cột 1 Menu",
+            color: "success",
+          });
         },
         onError: (error) => {
           setLocalOrder(null);
@@ -352,10 +596,18 @@ export default function ProgramsPage() {
         },
       });
     },
-    [displayedPrograms, filters, reorderMutation, queryClient, toast],
+    [
+      activities,
+      canUpdateMenu,
+      displayedPrograms,
+      filters,
+      queryClient,
+      reorderMutation,
+      syncActivitiesWithPrograms,
+      toast,
+      updateActivitiesMutation,
+    ],
   );
-
-  // ── Handlers ─────────────────────────────────────────────────
 
   const handlePublish = useCallback(
     (id: string, isPublished: boolean) => {
@@ -383,8 +635,22 @@ export default function ProgramsPage() {
 
   const handleDelete = useCallback(() => {
     if (!deleteTarget) return;
-    deleteMutation.mutate(deleteTarget.id, {
+    const deletedId = deleteTarget.id;
+    const deletedSlug = deleteTarget.slug;
+    deleteMutation.mutate(deletedId, {
       onSuccess: () => {
+        if (canUpdateMenu) {
+          const remaining = activities
+            .filter(
+              (a) =>
+                a.programId !== deletedId &&
+                a.href !== `/programs/${deletedSlug}`,
+            )
+            .map((a, idx) => ({ ...a, order: idx + 1 }));
+          if (remaining.length !== activities.length) {
+            updateActivitiesMutation.mutate({ activities: remaining });
+          }
+        }
         toast({
           title: "Đã xoá",
           description: `"${deleteTarget.title}" đã được xoá.`,
@@ -400,9 +666,14 @@ export default function ProgramsPage() {
         });
       },
     });
-  }, [deleteTarget, deleteMutation, toast]);
-
-  // ── Render ────────────────────────────────────────────────────
+  }, [
+    activities,
+    canUpdateMenu,
+    deleteMutation,
+    deleteTarget,
+    toast,
+    updateActivitiesMutation,
+  ]);
 
   if (isLoading) {
     return (
@@ -415,19 +686,40 @@ export default function ProgramsPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-text">Chương trình</h1>
+            <span className="mb-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              Danh mục 1 • Cột trái Mega Menu
+            </span>
+            <h1 className="text-xl font-bold text-text">
+              Quản lý Hoạt động (Bài viết &amp; Cột 1 Menu)
+            </h1>
             <p className="text-sm text-text-muted">
-              Quản lý các chương trình và hoạt động tiêu biểu.
+              Viết bài Hoạt động, kéo-thả đổi thứ tự và bật công tắc{" "}
+              <strong>Hiện Cột 1 Menu</strong> ngay trên cùng một bảng.
             </p>
           </div>
-          {canCreate && (
-            <AppButton onClick={() => router.push("/programs/new")}>
-              + Thêm chương trình
+          <div className="flex flex-wrap items-center gap-2">
+            <AppButton
+              variant="outline"
+              onClick={() => setShowPreview((prev) => !prev)}
+            >
+              {showPreview ? "Ẩn xem thử Menu" : "Xem thử Mega Menu"}
             </AppButton>
-          )}
+            {canCreate && (
+              <AppButton onClick={() => router.push("/programs/new")}>
+                + Thêm bài Hoạt động
+              </AppButton>
+            )}
+          </div>
         </div>
+
+        {showPreview && (
+          <MegaMenuWebPreview
+            config={megaMenuData}
+            onClose={() => setShowPreview(false)}
+          />
+        )}
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3">
@@ -460,10 +752,7 @@ export default function ProgramsPage() {
             onChange={(val) =>
               setFilters((f) => ({
                 ...f,
-                isPublished:
-                  val === ""
-                    ? ""
-                    : val === "true",
+                isPublished: val === "" ? "" : val === "true",
                 page: 1,
               }))
             }
@@ -485,36 +774,24 @@ export default function ProgramsPage() {
                   isPublished: "",
                 })
               }
-              className="text-xs text-primary hover:underline"
+              className="text-xs text-primary hover:underline cursor-pointer"
             >
               Xoá bộ lọc
             </button>
           )}
         </div>
 
-        {/* Notice when reordering is disabled due to active filters */}
         {isFiltered && (
           <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              className="h-4 w-4 shrink-0 text-amber-600"
-            >
-              <path
-                fillRule="evenodd"
-                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
-                clipRule="evenodd"
-              />
-            </svg>
             <span>
-              Tính năng kéo thả sắp xếp tạm thời tắt khi đang lọc dữ liệu. Vui lòng xoá bộ lọc để sắp xếp vị trí hiển thị.
+              Tính năng kéo thả sắp xếp tạm thời tắt khi đang lọc dữ liệu. Vui
+              lòng xoá bộ lọc để sắp xếp vị trí hiển thị.
             </span>
           </div>
         )}
 
         {/* Sortable Table */}
-        <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -526,22 +803,25 @@ export default function ProgramsPage() {
                   <th className="w-10 px-3 py-3 text-center">
                     <span className="sr-only">Kéo thả</span>
                   </th>
-                  <th className="w-14 px-3 py-3 text-center">STT</th>
-                  <th className="w-16 px-3 py-3">Ảnh</th>
-                  <th className="px-3 py-3">Tiêu đề chương trình</th>
-                  <th className="px-3 py-3">Lĩnh vực</th>
-                  <th className="w-28 px-3 py-3 text-center">Trạng thái</th>
-                  <th className="w-24 px-3 py-3 text-center">Thao tác</th>
+                  <th className="w-12 px-2 py-3 text-center">STT</th>
+                  <th className="w-16 px-2.5 py-3">Ảnh</th>
+                  <th className="px-3 py-3">Bài viết Hoạt động</th>
+                  <th className="px-3 py-3">Tên ngắn trên Mega Menu</th>
+                  <th className="w-28 px-2.5 py-3 text-center">Xuất bản bài</th>
+                  <th className="w-32 px-2.5 py-3 text-center">
+                    Hiện Cột 1 Menu
+                  </th>
+                  <th className="w-24 px-2.5 py-3 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {displayedPrograms.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="px-4 py-8 text-center text-sm text-text-muted"
                     >
-                      Chưa có chương trình nào
+                      Chưa có hoạt động nào
                     </td>
                   </tr>
                 ) : (
@@ -555,7 +835,7 @@ export default function ProgramsPage() {
                         program={program}
                         index={index}
                         page={filters.page || 1}
-                        limit={filters.limit || 10}
+                        limit={filters.limit || 20}
                         isDragDisabled={
                           isFiltered || reorderMutation.isPending || !canUpdate
                         }
@@ -563,6 +843,10 @@ export default function ProgramsPage() {
                         isPublishing={publishMutation.isPending}
                         onDelete={() => setDeleteTarget(program)}
                         canDelete={canDelete}
+                        canUpdateMenu={canUpdateMenu}
+                        menuItem={findMatchingActivity(program, activities)}
+                        onToggleMenu={handleToggleMenu}
+                        onSaveMenuLabel={handleSaveMenuLabel}
                         router={router}
                       />
                     ))}
@@ -573,15 +857,47 @@ export default function ProgramsPage() {
           </DndContext>
         </div>
 
+        {/* Show any legacy custom-only links that aren't tied to a Program article so user can clean them up */}
+        {customOnlyActivities.length > 0 && (
+          <div className="rounded-lg border border-border bg-surface p-4 space-y-2">
+            <div className="text-xs font-semibold uppercase text-text-muted">
+              Các mục liên kết tuỳ chỉnh ngoài danh sách bài viết (
+              {customOnlyActivities.length})
+            </div>
+            <div className="divide-y divide-border">
+              {customOnlyActivities.map((act) => (
+                <div
+                  key={act.id}
+                  className="flex items-center justify-between gap-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="font-medium text-text">{act.label}</span>{" "}
+                    <span className="text-text-muted">({act.href})</span>
+                  </div>
+                  {canUpdateMenu && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCustomActivity(act.id)}
+                      className="rounded px-2 py-1 font-medium text-danger hover:bg-danger/10 cursor-pointer"
+                    >
+                      Xoá khỏi Menu
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <TablePagination
           currentPage={filters.page || 1}
           totalPages={programsData?.totalPages || 1}
           onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
-          limit={filters.limit || 10}
+          limit={filters.limit || 20}
           onLimitChange={(limit) =>
             setFilters((f) => ({ ...f, limit, page: 1 }))
           }
-          label="Danh sách chương trình"
+          label="Danh sách hoạt động"
           disabled={isLoading}
           className="mt-4"
         />
@@ -593,15 +909,12 @@ export default function ProgramsPage() {
           <ModalHeader>Xác nhận xoá</ModalHeader>
           <ModalBody>
             <p>
-              Bạn có chắc muốn xoá chương trình{" "}
+              Bạn có chắc muốn xoá hoạt động{" "}
               <strong>{deleteTarget?.title}</strong>?
             </p>
           </ModalBody>
           <ModalFooter>
-            <AppButton
-              variant="ghost"
-              onClick={() => setDeleteTarget(null)}
-            >
+            <AppButton variant="ghost" onClick={() => setDeleteTarget(null)}>
               Huỷ
             </AppButton>
             <AppButton

@@ -83,3 +83,26 @@ export function useUpdateMegaMenuDetails() {
     },
   });
 }
+
+export function useUpdateFullMegaMenu() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    MegaMenuConfig,
+    ApiError,
+    {
+      activities?: MegaMenuActivityItem[];
+      solutions?: MegaMenuSolutionItem[];
+      defaultSolutionId?: string | null;
+    }
+  >({
+    mutationFn: (payload) =>
+      clientFetch<MegaMenuConfig>("/api/mega-menu", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(megaMenuKeys.admin(), data);
+    },
+  });
+}
