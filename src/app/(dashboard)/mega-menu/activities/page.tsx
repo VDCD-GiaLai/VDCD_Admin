@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@heroui/react";
 import { AppButton, FormInput, FormSwitch, Spinner, useToast } from "@/components/ui";
 import { usePermission } from "@/hooks/usePermission";
@@ -29,16 +29,17 @@ export default function MegaMenuActivitiesPage() {
   const { data: programsData } = usePrograms({ limit: 100 });
   const updateMutation = useUpdateMegaMenuActivities();
 
-  const [items, setItems] = useState<MegaMenuActivityItem[]>([]);
-  const [isDirty, setIsDirty] = useState(false);
+  const [draftItems, setDraftItems] = useState<MegaMenuActivityItem[] | null>(
+    null,
+  );
 
-  useEffect(() => {
-    if (data?.activities && !isDirty) {
-      setItems(
-        [...data.activities].sort((a, b) => a.order - b.order),
-      );
-    }
-  }, [data, isDirty]);
+  const items = useMemo(
+    () =>
+      draftItems ??
+      [...(data?.activities ?? [])].sort((a, b) => a.order - b.order),
+    [draftItems, data?.activities],
+  );
+  const isDirty = draftItems !== null;
 
   const programs = programsData?.items ?? [];
 
@@ -46,53 +47,56 @@ export default function MegaMenuActivitiesPage() {
     index: number,
     patch: Partial<MegaMenuActivityItem>,
   ) => {
-    setItems((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item)),
+    setDraftItems((prev) =>
+      (prev ?? items).map((item, idx) =>
+        idx === index ? { ...item, ...patch } : item,
+      ),
     );
-    setIsDirty(true);
   };
 
   const handleAdd = () => {
-    setItems((prev) => [...prev, createEmptyActivity(prev.length + 1)]);
-    setIsDirty(true);
+    setDraftItems((prev) => {
+      const base = prev ?? items;
+      return [...base, createEmptyActivity(base.length + 1)];
+    });
   };
 
   const handlePickProgram = (programId: string) => {
     const program = programs.find((p) => p.id === programId);
     if (!program) return;
-    setItems((prev) => [
-      ...prev,
-      {
-        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        label: program.title,
-        href: `/programs/${program.slug}`,
-        order: prev.length + 1,
-        isActive: true,
-        programId: program.id,
-      },
-    ]);
-    setIsDirty(true);
+    setDraftItems((prev) => {
+      const base = prev ?? items;
+      return [
+        ...base,
+        {
+          id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          label: program.title,
+          href: `/programs/${program.slug}`,
+          order: base.length + 1,
+          isActive: true,
+          programId: program.id,
+        },
+      ];
+    });
   };
 
   const handleRemove = (index: number) => {
-    setItems((prev) =>
-      prev
+    setDraftItems((prev) =>
+      (prev ?? items)
         .filter((_, idx) => idx !== index)
         .map((item, idx) => ({ ...item, order: idx + 1 })),
     );
-    setIsDirty(true);
   };
 
   const handleMove = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= items.length) return;
-    setItems((prev) => {
-      const next = [...prev];
+    setDraftItems((prev) => {
+      const next = [...(prev ?? items)];
       const [moved] = next.splice(index, 1);
       next.splice(target, 0, moved);
       return next.map((item, idx) => ({ ...item, order: idx + 1 }));
     });
-    setIsDirty(true);
   };
 
   const handleSave = async () => {
@@ -107,8 +111,7 @@ export default function MegaMenuActivitiesPage() {
 
     try {
       await updateMutation.mutateAsync({ activities: cleaned });
-      setItems(cleaned);
-      setIsDirty(false);
+      setDraftItems(null);
       toast({
         color: "success",
         title: "Đã lưu Danh mục 1 (Hoạt động)",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@heroui/react";
 import { AppButton, FormInput, Spinner, useToast } from "@/components/ui";
@@ -20,74 +20,75 @@ export default function MegaMenuDetailsPage() {
   const { data, isLoading } = useMegaMenuAdmin();
   const updateMutation = useUpdateMegaMenuDetails();
 
-  const solutions = data?.solutions ?? [];
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [sections, setSections] = useState<MegaMenuSolutionSection[]>([]);
-  const [cta, setCta] = useState<MegaMenuSolutionCta>({
-    label: "",
-    href: "/solution",
-  });
-  const [isDirty, setIsDirty] = useState(false);
+  const solutions = useMemo(() => data?.solutions ?? [], [data?.solutions]);
+  const [selectedIdState, setSelectedIdState] = useState<string>("");
+  const [draftSections, setDraftSections] = useState<
+    MegaMenuSolutionSection[] | null
+  >(null);
+  const [draftCta, setDraftCta] = useState<MegaMenuSolutionCta | null>(null);
 
-  useEffect(() => {
-    if (solutions.length > 0 && !selectedId) {
-      setSelectedId(data?.defaultSolutionId ?? solutions[0].id);
-    }
-  }, [solutions, selectedId, data?.defaultSolutionId]);
-
+  const selectedId =
+    selectedIdState || (data?.defaultSolutionId ?? solutions[0]?.id ?? "");
   const currentSolution = solutions.find((s) => s.id === selectedId);
 
-  useEffect(() => {
-    if (currentSolution && !isDirty) {
-      setSections(
-        (currentSolution.sections ?? []).map((sec) => ({
-          title: sec.title,
-          items: (sec.items ?? []).map((it) =>
-            typeof it === "string" ? { label: it, href: "" } : { ...it },
-          ),
-        })),
-      );
-      setCta({
-        label: currentSolution.cta?.label ?? `Xem giải pháp ${currentSolution.name}`,
-        href: currentSolution.cta?.href ?? "/solution",
-      });
-    }
-  }, [currentSolution, isDirty]);
+  const sections = useMemo<MegaMenuSolutionSection[]>(() => {
+    if (draftSections !== null) return draftSections;
+    if (!currentSolution) return [];
+    return (currentSolution.sections ?? []).map((sec) => ({
+      title: sec.title,
+      items: (sec.items ?? []).map((it) =>
+        typeof it === "string" ? { label: it, href: "" } : { ...it },
+      ),
+    }));
+  }, [draftSections, currentSolution]);
+
+  const cta = useMemo<MegaMenuSolutionCta>(() => {
+    if (draftCta !== null) return draftCta;
+    return {
+      label:
+        currentSolution?.cta?.label ??
+        `Xem giải pháp ${currentSolution?.name ?? ""}`,
+      href: currentSolution?.cta?.href ?? "/solution",
+    };
+  }, [draftCta, currentSolution]);
+
+  const isDirty = draftSections !== null || draftCta !== null;
 
   const handleSelectSolution = (id: string) => {
-    setIsDirty(false);
-    setSelectedId(id);
+    setDraftSections(null);
+    setDraftCta(null);
+    setSelectedIdState(id);
   };
 
   const handleAddSection = () => {
-    setSections((prev) => [
-      ...prev,
+    setDraftSections((prev) => [
+      ...(prev ?? sections),
       { title: "Nhóm mục mới", items: [{ label: "", href: "" }] },
     ]);
-    setIsDirty(true);
   };
 
   const handleRemoveSection = (secIdx: number) => {
-    setSections((prev) => prev.filter((_, idx) => idx !== secIdx));
-    setIsDirty(true);
+    setDraftSections((prev) =>
+      (prev ?? sections).filter((_, idx) => idx !== secIdx),
+    );
   };
 
   const handleSectionTitleChange = (secIdx: number, title: string) => {
-    setSections((prev) =>
-      prev.map((sec, idx) => (idx === secIdx ? { ...sec, title } : sec)),
+    setDraftSections((prev) =>
+      (prev ?? sections).map((sec, idx) =>
+        idx === secIdx ? { ...sec, title } : sec,
+      ),
     );
-    setIsDirty(true);
   };
 
   const handleAddItem = (secIdx: number) => {
-    setSections((prev) =>
-      prev.map((sec, idx) =>
+    setDraftSections((prev) =>
+      (prev ?? sections).map((sec, idx) =>
         idx === secIdx
           ? { ...sec, items: [...sec.items, { label: "", href: "" }] }
           : sec,
       ),
     );
-    setIsDirty(true);
   };
 
   const handleItemChange = (
@@ -96,8 +97,8 @@ export default function MegaMenuDetailsPage() {
     field: "label" | "href",
     value: string,
   ) => {
-    setSections((prev) =>
-      prev.map((sec, idx) =>
+    setDraftSections((prev) =>
+      (prev ?? sections).map((sec, idx) =>
         idx === secIdx
           ? {
               ...sec,
@@ -108,18 +109,16 @@ export default function MegaMenuDetailsPage() {
           : sec,
       ),
     );
-    setIsDirty(true);
   };
 
   const handleRemoveItem = (secIdx: number, itemIdx: number) => {
-    setSections((prev) =>
-      prev.map((sec, idx) =>
+    setDraftSections((prev) =>
+      (prev ?? sections).map((sec, idx) =>
         idx === secIdx
           ? { ...sec, items: sec.items.filter((_, i) => i !== itemIdx) }
           : sec,
       ),
     );
-    setIsDirty(true);
   };
 
   const handleMoveItem = (
@@ -127,8 +126,8 @@ export default function MegaMenuDetailsPage() {
     itemIdx: number,
     direction: -1 | 1,
   ) => {
-    setSections((prev) =>
-      prev.map((sec, idx) => {
+    setDraftSections((prev) =>
+      (prev ?? sections).map((sec, idx) => {
         if (idx !== secIdx) return sec;
         const target = itemIdx + direction;
         if (target < 0 || target >= sec.items.length) return sec;
@@ -138,7 +137,6 @@ export default function MegaMenuDetailsPage() {
         return { ...sec, items: nextItems };
       }),
     );
-    setIsDirty(true);
   };
 
   const handleSave = async () => {
@@ -160,11 +158,13 @@ export default function MegaMenuDetailsPage() {
         solutionId: selectedId,
         sections: cleanedSections,
         cta: {
-          label: cta.label.trim() || `Xem giải pháp ${currentSolution?.name ?? ""}`,
+          label:
+            cta.label.trim() || `Xem giải pháp ${currentSolution?.name ?? ""}`,
           href: cta.href.trim() || "/solution",
         },
       });
-      setIsDirty(false);
+      setDraftSections(null);
+      setDraftCta(null);
       toast({
         color: "success",
         title: `Đã lưu chi tiết cho ${currentSolution?.name ?? "giải pháp"}`,
@@ -384,20 +384,24 @@ export default function MegaMenuDetailsPage() {
                   <FormInput
                     label="Chữ hiển thị trên nút"
                     value={cta.label}
-                    onChange={(e) => {
-                      setCta((prev) => ({ ...prev, label: e.target.value }));
-                      setIsDirty(true);
-                    }}
+                    onChange={(e) =>
+                      setCtaOrDraft((prev) => ({
+                        ...prev,
+                        label: e.target.value,
+                      }))
+                    }
                     placeholder="VD: Xem giải pháp UAV"
                     disabled={!canUpdate}
                   />
                   <FormInput
                     label="Đường dẫn khi bấm nút"
                     value={cta.href}
-                    onChange={(e) => {
-                      setCta((prev) => ({ ...prev, href: e.target.value }));
-                      setIsDirty(true);
-                    }}
+                    onChange={(e) =>
+                      setCtaOrDraft((prev) => ({
+                        ...prev,
+                        href: e.target.value,
+                      }))
+                    }
                     placeholder="VD: /solution/uav"
                     disabled={!canUpdate}
                   />
@@ -409,4 +413,10 @@ export default function MegaMenuDetailsPage() {
       )}
     </div>
   );
+
+  function setCtaOrDraft(
+    updater: (prev: MegaMenuSolutionCta) => MegaMenuSolutionCta,
+  ) {
+    setDraftCta((prev) => updater(prev ?? cta));
+  }
 }
