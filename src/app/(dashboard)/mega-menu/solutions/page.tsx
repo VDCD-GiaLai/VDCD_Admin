@@ -289,6 +289,7 @@ export default function MegaMenuSolutionsPage() {
 
                     <div className="flex items-center gap-4">
                       <FormSwitch
+                        id={`switch-solution-${item.id}`}
                         label="Hiện"
                         checked={item.isActive}
                         onChange={(e) =>

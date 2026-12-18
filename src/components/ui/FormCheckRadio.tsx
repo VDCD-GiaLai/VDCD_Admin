@@ -3,6 +3,7 @@
 import {
   type InputHTMLAttributes,
   forwardRef,
+  useId,
 } from "react";
 
 // ─── Shared Types ────────────────────────────────────────────
@@ -519,8 +520,9 @@ export const FormSwitch = forwardRef<HTMLInputElement, FormSwitchProps>(
     },
     ref,
   ) {
+    const generatedId = useId();
     const isInvalid = !!errorMessage;
-    const inputId = id ?? (label ? `switch-${label.toLowerCase().replace(/\s+/g, "-")}` : undefined);
+    const inputId = id ?? generatedId;
     const switchSize = switchSizeClasses[size];
     const colors = colorMap[color];
     const borderRadius = variant === "rounded" ? "rounded-full" : "rounded-sm";
