@@ -52,6 +52,9 @@ import {
 } from "@/shared/content-editor";
 import { uploadImage, validateImageFile, slugifyVietnamese, deleteUploadedImage } from "@/lib/upload";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
+import { clientFetch } from "@/lib/api-client";
+import { megaMenuKeys } from "@/features/mega-menu/api";
+import type { MegaMenuConfig } from "@/types/mega-menu";
 import type { Solution } from "@/types/solution";
 
 type EditorTab = "info" | "blocks" | "reader" | "visual";
@@ -59,6 +62,10 @@ type EditorTab = "info" | "blocks" | "reader" | "visual";
 export interface SolutionEditorProps {
   mode: "create" | "edit";
   solution?: Solution;
+  /** Auto-attach newly created solution as a Column 3 child of this Mega Menu group */
+  assignGroupId?: string | null;
+  /** Auto-attach newly created solution as the main overview CTA of this Mega Menu group */
+  assignOverviewGroupId?: string | null;
 }
 
 function resolveDuplicateOrders(
@@ -91,7 +98,12 @@ function resolveDuplicateOrders(
   return newReordered;
 }
 
-export function SolutionEditor({ mode, solution }: SolutionEditorProps) {
+export function SolutionEditor({
+  mode,
+  solution,
+  assignGroupId,
+  assignOverviewGroupId,
+}: SolutionEditorProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -647,12 +659,82 @@ export function SolutionEditor({ mode, solution }: SolutionEditorProps) {
             reorderSolutionsMutation.mutate(reorderedItems);
           }
 
+          // Auto-attach to Mega Menu group if created from Split-View group
+          const targetGroupId = assignGroupId || assignOverviewGroupId;
+          if (targetGroupId && submitData.slug) {
+            try {
+              const currentMenu = await clientFetch<MegaMenuConfig>(
+                "/api/mega-menu/admin",
+              );
+              const group = (currentMenu.solutions ?? []).find(
+                (g) => g.id === targetGroupId,
+              );
+              if (group) {
+                if (assignOverviewGroupId) {
+                  const updatedSolutions = currentMenu.solutions.map((g) =>
+                    g.id === targetGroupId
+                      ? {
+                          ...g,
+                          solutionId: solutionId ?? g.solutionId ?? null,
+                          cta: {
+                            label:
+                              g.cta?.label || `Xem giải pháp ${g.name}`,
+                            href: `/solution/${submitData.slug}`,
+                          },
+                        }
+                      : g,
+                  );
+                  await clientFetch<MegaMenuConfig>("/api/mega-menu", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                      solutions: updatedSolutions,
+                      defaultSolutionId: currentMenu.defaultSolutionId,
+                    }),
+                  });
+                } else if (assignGroupId) {
+                  const existingItems = (group.sections ?? []).flatMap(
+                    (sec) => sec.items ?? [],
+                  );
+                  const nextSections = [
+                    {
+                      title: group.sections?.[0]?.title ?? "",
+                      items: [
+                        ...existingItems,
+                        {
+                          label: submitData.title,
+                          href: `/solution/${submitData.slug}`,
+                        },
+                      ],
+                    },
+                  ];
+                  await clientFetch<MegaMenuConfig>("/api/mega-menu/details", {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                      solutionId: targetGroupId,
+                      sections: nextSections,
+                      cta: group.cta,
+                    }),
+                  });
+                }
+                await queryClient.invalidateQueries({
+                  queryKey: megaMenuKeys.all,
+                });
+              }
+            } catch (menuErr) {
+              console.warn("Lỗi tự động gắn bài viết vào nhóm Menu:", menuErr);
+            }
+          }
+
           toast({
             title: publish ? "Đã xuất bản giải pháp" : "Đã lưu bản nháp",
             color: "success",
           });
           startTransition(() => {
-            router.push("/solutions");
+            router.push(
+              targetGroupId
+                ? `/solutions?group=${encodeURIComponent(targetGroupId)}`
+                : "/solutions",
+            );
           });
         },
         onError: (err) => {
