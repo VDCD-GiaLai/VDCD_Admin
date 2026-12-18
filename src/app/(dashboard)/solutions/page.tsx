@@ -15,6 +15,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
+  horizontalListSortingStrategy,
   useSortable,
   arrayMove,
 } from "@dnd-kit/sortable";
@@ -32,14 +33,13 @@ import {
   ModalFooter,
   useToast,
 } from "@/components/ui";
-import { PublishToggle, TablePagination } from "@/components/shared";
+import { PublishToggle } from "@/components/shared";
 import {
   useSolutions,
   useDeleteSolution,
   usePublishSolution,
   useReorderSolutions,
   solutionKeys,
-  type SolutionFilters,
 } from "@/features/solutions/api";
 import {
   useMegaMenuAdmin,
@@ -70,7 +70,14 @@ function flattenGroupItems(group?: MegaMenuSolutionItem): MegaMenuSectionItem[] 
   if (!group) return [];
   return (group.sections ?? []).flatMap((sec) =>
     (sec.items ?? []).map((it) =>
-      typeof it === "string" ? { label: it } : { label: it.label, href: it.href },
+      typeof it === "string"
+        ? { label: it, isActive: true }
+        : {
+            label: it.label,
+            href: it.href,
+            isActive: it.isActive !== false,
+            solutionId: it.solutionId ?? null,
+          },
     ),
   );
 }
@@ -89,42 +96,164 @@ function findArticleByHrefOrId(
   return allSolutions.find((s) => `/solution/${s.slug}` === clean);
 }
 
-// ─── Child Row inside Right Detail Panel (Column 3) ──────────
+// ─── Draggable Horizontal Group Tab (Option B Top Bar) ───────
 
-function GroupChildItemRow({
+function SortableGroupTab({
+  group,
+  isSelected,
+  isDefault,
+  childCount,
+  isDragDisabled,
+  onSelect,
+}: {
+  group: MegaMenuSolutionItem;
+  isSelected: boolean;
+  isDefault: boolean;
+  childCount: number;
+  isDragDisabled: boolean;
+  onSelect: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: group.id,
+    disabled: isDragDisabled,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`inline-flex shrink-0 items-center rounded-lg border text-xs font-semibold transition-colors ${
+        isSelected
+          ? "border-primary bg-primary text-primary-fg shadow-2xs"
+          : "border-border bg-surface text-text hover:bg-surface-muted"
+      }`}
+    >
+      {!isDragDisabled && (
+        <span
+          {...attributes}
+          {...listeners}
+          title="Kéo thả sang trái/phải để đổi thứ tự nhóm Cột 2"
+          className={`cursor-grab pl-2.5 pr-1 py-2 select-none active:cursor-grabbing ${
+            isSelected ? "text-primary-fg/75" : "text-text-muted"
+          }`}
+        >
+          ≡
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={onSelect}
+        className={`inline-flex items-center gap-1.5 py-2 pr-3 cursor-pointer ${
+          isDragDisabled ? "pl-3" : "pl-1"
+        }`}
+      >
+        <span>{group.name}</span>
+        {isDefault && (
+          <span title="Mặc định khi mở Mega Menu" className="text-[11px]">
+            ★
+          </span>
+        )}
+        {group.isActive === false && (
+          <span
+            className={`rounded px-1 py-0.2 text-[10px] font-normal ${
+              isSelected
+                ? "bg-white/20 text-white"
+                : "bg-surface-muted text-text-muted"
+            }`}
+          >
+            Ẩn
+          </span>
+        )}
+        <span
+          className={`text-[11px] font-normal ${
+            isSelected ? "text-primary-fg/80" : "text-text-muted"
+          }`}
+        >
+          ({childCount})
+        </span>
+      </button>
+    </div>
+  );
+}
+
+// ─── Sortable Child Row inside a Group (Hoạt động-style!) ────
+
+function SortableGroupChildRow({
+  rowId,
   item,
   index,
-  total,
   linkedArticle,
   canUpdateMenu,
-  onMove,
+  canDeleteArticle,
+  isPublishing,
+  onPublish,
   onSaveLabel,
   onSaveHref,
-  onRemove,
+  onToggleCol3,
+  onUnassign,
+  onDeleteArticle,
   onEditArticle,
 }: {
+  rowId: string;
   item: MegaMenuSectionItem;
   index: number;
-  total: number;
   linkedArticle?: Solution;
   canUpdateMenu: boolean;
-  onMove: (index: number, dir: -1 | 1) => void;
+  canDeleteArticle: boolean;
+  isPublishing: boolean;
+  onPublish: (id: string, isPublished: boolean) => void;
   onSaveLabel: (index: number, label: string) => void;
   onSaveHref: (index: number, href: string) => void;
-  onRemove: (index: number) => void;
+  onToggleCol3: (index: number, show: boolean) => void;
+  onUnassign: (index: number) => void;
+  onDeleteArticle: (article: Solution) => void;
   onEditArticle: (articleId: string) => void;
 }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: rowId,
+    disabled: !canUpdateMenu,
+  });
+
   const [draftLabel, setDraftLabel] = useState<string | null>(null);
   const [draftHref, setDraftHref] = useState<string | null>(null);
 
-  const labelVal = draftLabel ?? item.label;
-  const hrefVal = draftHref ?? item.href ?? "";
+  const currentLabel = draftLabel ?? item.label;
+  const currentHref = draftHref ?? item.href ?? "";
+  const isShownInCol3 = item.isActive !== false;
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 10 : "auto",
+  };
 
   const commitLabel = () => {
     if (draftLabel === null) return;
-    const trimmed = draftLabel.trim();
+    const trimmed =
+      draftLabel.trim() || linkedArticle?.title || item.label;
     setDraftLabel(null);
-    if (trimmed && trimmed !== item.label) {
+    if (trimmed !== item.label) {
       onSaveLabel(index, trimmed);
     }
   };
@@ -139,116 +268,229 @@ function GroupChildItemRow({
   };
 
   return (
-    <div className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 items-start gap-2.5 min-w-0">
-        <div className="flex items-center gap-1 pt-1 shrink-0">
+    <tr
+      ref={setNodeRef}
+      style={style}
+      className={`border-b border-border bg-surface transition-colors hover:bg-surface-muted/50 ${
+        isDragging ? "bg-surface-muted shadow-md" : ""
+      }`}
+    >
+      {/* Drag handle */}
+      <td className="w-10 px-3 py-2.5 text-center">
+        {!canUpdateMenu ? (
+          <span className="inline-block cursor-not-allowed text-text-muted/30">
+            ≡
+          </span>
+        ) : (
           <button
             type="button"
-            disabled={index === 0 || !canUpdateMenu}
-            onClick={() => onMove(index, -1)}
-            className="rounded border border-border px-1.5 py-0.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text disabled:opacity-35 cursor-pointer"
-            title="Đưa lên"
+            className="inline-flex cursor-grab items-center justify-center rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text active:cursor-grabbing"
+            title="Kéo thả để sắp xếp thứ tự trên Cột 3 Mega Menu"
+            aria-label="Kéo thả sắp xếp"
+            {...attributes}
+            {...listeners}
           >
-            ↑
-          </button>
-          <button
-            type="button"
-            disabled={index === total - 1 || !canUpdateMenu}
-            onClick={() => onMove(index, 1)}
-            className="rounded border border-border px-1.5 py-0.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text disabled:opacity-35 cursor-pointer"
-            title="Đưa xuống"
-          >
-            ↓
-          </button>
-        </div>
-
-        <div className="flex-1 min-w-0 space-y-1.5">
-          <input
-            type="text"
-            value={labelVal}
-            disabled={!canUpdateMenu}
-            onChange={(e) => setDraftLabel(e.target.value)}
-            onBlur={commitLabel}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-            placeholder="Tên mục hiển thị ở Cột 3..."
-            className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none"
-          />
-
-          {linkedArticle ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              <span className="truncate">
-                Bài viết:{" "}
-                <strong className="font-medium text-text">
-                  {linkedArticle.title}
-                </strong>{" "}
-                (/solution/{linkedArticle.slug})
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                  linkedArticle.isPublished
-                    ? "bg-emerald-500/15 text-emerald-600"
-                    : "bg-amber-500/15 text-amber-700"
-                }`}
-              >
-                {linkedArticle.isPublished ? "Đã xuất bản" : "Bản nháp"}
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-text-muted shrink-0">
-                Link tuỳ chỉnh:
-              </span>
-              <input
-                type="text"
-                value={hrefVal}
-                disabled={!canUpdateMenu}
-                onChange={(e) => setDraftHref(e.target.value)}
-                onBlur={commitHref}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                placeholder="Bỏ trống nếu chỉ hiện chữ, hoặc nhập /solution/..."
-                className="flex-1 rounded border border-border bg-surface px-2 py-1 text-xs text-text-muted focus:border-primary focus:text-text focus:outline-none"
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              className="h-4 w-4"
+            >
+              <path
+                fillRule="evenodd"
+                d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"
+                clipRule="evenodd"
               />
+            </svg>
+          </button>
+        )}
+      </td>
+
+      {/* STT */}
+      <td className="w-12 px-2 py-2.5 text-center">
+        <span className="inline-flex items-center justify-center rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-text-muted">
+          #{index + 1}
+        </span>
+      </td>
+
+      {/* Thumbnail */}
+      <td className="w-16 px-2.5 py-2.5">
+        <div className="h-10 w-14 overflow-hidden rounded-md border border-border bg-surface-muted">
+          {linkedArticle?.thumbnail ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={linkedArticle.thumbnail}
+              alt={linkedArticle.title}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-text-muted/50">
+              {linkedArticle ? "—" : "Link"}
             </div>
           )}
         </div>
-      </div>
+      </td>
 
-      <div className="flex items-center justify-end gap-2 shrink-0">
-        {linkedArticle && (
-          <button
-            type="button"
-            onClick={() => onEditArticle(linkedArticle.id)}
-            className="rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
-          >
-            Sửa bài viết
-          </button>
+      {/* Bài viết Giải pháp */}
+      <td className="px-3 py-2.5">
+        {linkedArticle ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => onEditArticle(linkedArticle.id)}
+              className="text-left font-medium text-text hover:text-primary hover:underline transition-colors cursor-pointer"
+            >
+              {linkedArticle.title}
+            </button>
+            <p className="mt-0.5 line-clamp-1 text-xs text-text-muted">
+              /solution/{linkedArticle.slug}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-text-muted">
+              Mục liên kết / chữ tuỳ chỉnh
+            </span>
+            <input
+              type="text"
+              value={currentHref}
+              disabled={!canUpdateMenu}
+              onChange={(e) => setDraftHref(e.target.value)}
+              onBlur={commitHref}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              placeholder="Bỏ trống nếu chỉ hiện chữ, hoặc nhập /solution/..."
+              className="w-full rounded border border-border bg-surface px-2 py-1 text-xs text-text focus:border-primary focus:outline-none"
+            />
+          </div>
         )}
-        {canUpdateMenu && (
-          <button
-            type="button"
-            onClick={() => onRemove(index)}
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-danger hover:bg-danger/10 cursor-pointer"
-            title="Gỡ mục này khỏi Cột 3 (không xoá bài viết gốc)"
-          >
-            Gỡ khỏi nhóm
-          </button>
+      </td>
+
+      {/* Tên ngắn trên Cột 3 Menu */}
+      <td className="min-w-[220px] px-3 py-2.5">
+        <input
+          type="text"
+          value={currentLabel}
+          disabled={!canUpdateMenu}
+          onChange={(e) => setDraftLabel(e.target.value)}
+          onBlur={commitLabel}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          placeholder={linkedArticle?.title ?? "Tên trên Cột 3..."}
+          title="Nhấn Enter hoặc click ra ngoài để lưu tên hiển thị trên Cột 3 Mega Menu"
+          className="w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text focus:border-primary focus:outline-none disabled:opacity-50"
+        />
+      </td>
+
+      {/* Xuất bản bài */}
+      <td className="w-28 px-2.5 py-2.5 text-center">
+        {linkedArticle ? (
+          <PublishToggle
+            isPublished={linkedArticle.isPublished}
+            onToggle={(val) => onPublish(linkedArticle.id, val)}
+            isLoading={isPublishing}
+          />
+        ) : (
+          <span className="text-xs text-text-muted">—</span>
         )}
-      </div>
-    </div>
+      </td>
+
+      {/* Hiện Cột 3 Menu */}
+      <td className="w-32 px-2.5 py-2.5 text-center">
+        <div className="inline-flex justify-center">
+          <FormSwitch
+            id={`switch-col3-${rowId}`}
+            checked={isShownInCol3}
+            disabled={!canUpdateMenu}
+            onChange={(e) => onToggleCol3(index, e.target.checked)}
+          />
+        </div>
+      </td>
+
+      {/* Thao tác */}
+      <td className="w-28 px-2.5 py-2.5 text-center">
+        <div className="flex items-center justify-center gap-1">
+          {linkedArticle && (
+            <button
+              type="button"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 cursor-pointer"
+              aria-label="Sửa bài viết"
+              title="Sửa bài viết Giải pháp"
+              onClick={() => onEditArticle(linkedArticle.id)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-4 w-4"
+              >
+                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+              </svg>
+            </button>
+          )}
+
+          {canUpdateMenu && (
+            <button
+              type="button"
+              onClick={() => onUnassign(index)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-muted hover:text-text cursor-pointer"
+              title={
+                linkedArticle
+                  ? "Bỏ khỏi nhóm này (đưa về Chưa gắn nhóm, không xoá bài viết)"
+                  : "Xoá dòng này khỏi nhóm"
+              }
+              aria-label="Bỏ khỏi nhóm"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-4 w-4"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M7.793 2.232a.75.75 0 01-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 010 10.75H10.75a.75.75 0 010-1.5h2.875a3.875 3.875 0 000-7.75H3.622l4.146 3.957a.75.75 0 01-1.036 1.085l-5.5-5.25a.75.75 0 010-1.085l5.5-5.25a.75.75 0 011.06.025z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+          )}
+
+          {linkedArticle && canDeleteArticle && (
+            <button
+              type="button"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
+              aria-label="Xoá bài viết"
+              title="Xoá vĩnh viễn bài viết này"
+              onClick={() => onDeleteArticle(linkedArticle)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-4 w-4"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
   );
 }
 
-// ─── Sortable Row for "Tất cả bài viết" Tab ──────────────────
+// ─── Sortable Row for "Chưa gắn nhóm" & "Tất cả" Folders ─────
 
-function SortableSolutionRow({
+function SortablePoolArticleRow({
   solution,
   index,
-  page,
-  limit,
   isDragDisabled,
   groupBadges,
   groups,
@@ -262,10 +504,8 @@ function SortableSolutionRow({
 }: {
   solution: Solution;
   index: number;
-  page: number;
-  limit: number;
   isDragDisabled: boolean;
-  groupBadges: { groupName: string; role: string }[];
+  groupBadges: { groupId: string; groupName: string; role: string }[];
   groups: MegaMenuSolutionItem[];
   canUpdateMenu: boolean;
   onQuickAssignGroup: (solution: Solution, groupId: string) => void;
@@ -294,7 +534,7 @@ function SortableSolutionRow({
     zIndex: isDragging ? 10 : "auto",
   };
 
-  const displayOrder = solution.order ?? (page - 1) * limit + index + 1;
+  const displayOrder = solution.order ?? index + 1;
 
   return (
     <tr
@@ -317,7 +557,18 @@ function SortableSolutionRow({
             {...attributes}
             {...listeners}
           >
-            ≡
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              className="h-4 w-4"
+            >
+              <path
+                fillRule="evenodd"
+                d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"
+                clipRule="evenodd"
+              />
+            </svg>
           </button>
         )}
       </td>
@@ -360,22 +611,18 @@ function SortableSolutionRow({
         </div>
       </td>
 
-      {/* Thuộc nhóm Mega Menu */}
-      <td className="px-3 py-2.5">
+      {/* Chuyển / Gắn vào nhóm Cột 2 */}
+      <td className="min-w-[220px] px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {groupBadges.length > 0 ? (
-            groupBadges.map((b, i) => (
-              <span
-                key={`${b.groupName}-${i}`}
-                className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
-              >
-                {b.groupName}
-                <span className="font-normal text-text-muted">({b.role})</span>
-              </span>
-            ))
-          ) : (
-            <span className="text-xs text-text-muted">Chưa gắn Menu</span>
-          )}
+          {groupBadges.map((b, i) => (
+            <span
+              key={`${b.groupId}-${i}`}
+              className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            >
+              {b.groupName}
+              <span className="font-normal text-text-muted">({b.role})</span>
+            </span>
+          ))}
           {canUpdateMenu && groups.length > 0 && (
             <select
               defaultValue=""
@@ -385,9 +632,13 @@ function SortableSolutionRow({
                   e.target.value = "";
                 }
               }}
-              className="h-7 rounded border border-border bg-surface px-1.5 text-xs text-text-muted focus:border-primary focus:outline-none"
+              className="h-8 rounded-md border border-border bg-surface px-2 text-xs text-text focus:border-primary focus:outline-none"
             >
-              <option value="">+ Gắn vào nhóm...</option>
+              <option value="">
+                {groupBadges.length === 0
+                  ? "-- Chọn nhóm để đưa vào --"
+                  : "+ Gắn thêm nhóm..."}
+              </option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   Nhóm {g.name} (Cột 3)
@@ -398,12 +649,18 @@ function SortableSolutionRow({
         </div>
       </td>
 
-      <td className="px-2.5 py-2.5 text-center">
+      <td className="w-28 px-2.5 py-2.5 text-center">
         <PublishToggle
           isPublished={solution.isPublished}
           onToggle={(val) => onPublish(solution.id, val)}
           isLoading={isPublishing}
         />
+      </td>
+
+      <td className="w-32 px-2.5 py-2.5 text-center text-xs text-text-muted">
+        {groupBadges.length > 0
+          ? groupBadges.map((b) => b.role).join(", ")
+          : "Chưa gắn Menu"}
       </td>
 
       <td className="w-24 px-2.5 py-2.5 text-center">
@@ -450,7 +707,7 @@ function SortableSolutionRow({
   );
 }
 
-// ─── Main Inner Component ────────────────────────────────────
+// ─── Main Inner Page (Option B) ──────────────────────────────
 
 function SolutionsPageInner() {
   const router = useRouter();
@@ -465,10 +722,17 @@ function SolutionsPageInner() {
   const canUpdate = usePermission("solutions:update");
   const canUpdateMenu = usePermission("mega-menu:update");
 
-  const [viewMode, setViewMode] = useState<"split" | "all">("split");
   const [showPreview, setShowPreview] = useState(false);
-  const [selectedGroupState, setSelectedGroupState] =
+  // activeFolder = groupId | "__unassigned__" | "__all__"
+  const [activeFolderState, setActiveFolderState] =
     useState<string>(initialGroupParam);
+
+  // Filters when viewing "__all__" or "__unassigned__"
+  const [filterFieldId, setFilterFieldId] = useState<string>("");
+  const [filterPublished, setFilterPublished] = useState<"" | "true" | "false">(
+    "",
+  );
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Modal state for creating / editing a Column 2 Group
   const [groupModalMode, setGroupModalMode] = useState<
@@ -480,16 +744,7 @@ function SolutionsPageInner() {
   const [modalCtaLabel, setModalCtaLabel] = useState("");
   const [modalCtaHref, setModalCtaHref] = useState("");
 
-  // Filters for "All Articles" tab
-  const [filters, setFilters] = useState<SolutionFilters>({
-    page: 1,
-    limit: 20,
-    fieldId: "",
-    isPublished: "",
-  });
-
-  const { data: solutionsData, isLoading } = useSolutions(filters);
-  const { data: allSolutionsData } = useSolutions({ limit: 100 });
+  const { data: allSolutionsData, isLoading } = useSolutions({ limit: 100 });
   const { data: megaMenuData, isLoading: isMenuLoading } = useMegaMenuAdmin();
   const updateFullMenuMutation = useUpdateFullMegaMenu();
   const updateDetailsMutation = useUpdateMegaMenuDetails();
@@ -499,11 +754,11 @@ function SolutionsPageInner() {
   const reorderMutation = useReorderSolutions();
 
   const [deleteTarget, setDeleteTarget] = useState<Solution | null>(null);
-  const [localOrder, setLocalOrder] = useState<Solution[] | null>(null);
+  const [localPoolOrder, setLocalPoolOrder] = useState<Solution[] | null>(null);
 
   const allSolutions = useMemo(
-    () => allSolutionsData?.items ?? solutionsData?.items ?? [],
-    [allSolutionsData?.items, solutionsData?.items],
+    () => allSolutionsData?.items ?? [],
+    [allSolutionsData?.items],
   );
 
   const groups = useMemo(
@@ -515,12 +770,20 @@ function SolutionsPageInner() {
   const defaultSolutionId =
     megaMenuData?.defaultSolutionId ?? groups[0]?.id ?? null;
 
-  const selectedGroupId =
-    selectedGroupState && groups.some((g) => g.id === selectedGroupState)
-      ? selectedGroupState
-      : (defaultSolutionId ?? groups[0]?.id ?? "");
+  const activeFolder = useMemo(() => {
+    if (
+      activeFolderState === "__unassigned__" ||
+      activeFolderState === "__all__"
+    ) {
+      return activeFolderState;
+    }
+    if (activeFolderState && groups.some((g) => g.id === activeFolderState)) {
+      return activeFolderState;
+    }
+    return defaultSolutionId ?? groups[0]?.id ?? "__all__";
+  }, [activeFolderState, defaultSolutionId, groups]);
 
-  const currentGroup = groups.find((g) => g.id === selectedGroupId);
+  const currentGroup = groups.find((g) => g.id === activeFolder);
   const currentChildItems = useMemo(
     () => flattenGroupItems(currentGroup),
     [currentGroup],
@@ -540,10 +803,18 @@ function SolutionsPageInner() {
 
   // Map each solution ID -> which Mega Menu groups reference it
   const membershipsBySolutionId = useMemo(() => {
-    const map = new Map<string, { groupName: string; role: string }[]>();
-    const addBadge = (solId: string, groupName: string, role: string) => {
+    const map = new Map<
+      string,
+      { groupId: string; groupName: string; role: string }[]
+    >();
+    const addBadge = (
+      solId: string,
+      groupId: string,
+      groupName: string,
+      role: string,
+    ) => {
       const list = map.get(solId) ?? [];
-      list.push({ groupName, role });
+      list.push({ groupId, groupName, role });
       map.set(solId, list);
     };
 
@@ -554,18 +825,59 @@ function SolutionsPageInner() {
         g.solutionId,
       );
       if (overview) {
-        addBadge(overview.id, g.name, "Bài tổng quan");
+        addBadge(overview.id, g.id, g.name, "Bài tổng quan");
       }
       flattenGroupItems(g).forEach((it) => {
-        const child = findArticleByHrefOrId(allSolutions, it.href);
+        const child = findArticleByHrefOrId(
+          allSolutions,
+          it.href,
+          it.solutionId,
+        );
         if (child) {
-          addBadge(child.id, g.name, "Mục con Cột 3");
+          addBadge(
+            child.id,
+            g.id,
+            g.name,
+            it.isActive === false ? "Đang ẩn Cột 3" : "Mục con Cột 3",
+          );
         }
       });
     });
 
     return map;
   }, [allSolutions, groups]);
+
+  const unassignedSolutions = useMemo(
+    () =>
+      allSolutions.filter((s) => !membershipsBySolutionId.has(s.id)),
+    [allSolutions, membershipsBySolutionId],
+  );
+
+  // Articles available to pick into currentGroup
+  const pickableForCurrentGroup = useMemo(() => {
+    if (!currentGroup) return [];
+    const existingHrefs = new Set(
+      currentChildItems.map((it) => (it.href ?? "").replace(/\/+$/, "")),
+    );
+    const existingIds = new Set(
+      currentChildItems
+        .map((it) => it.solutionId)
+        .filter((x): x is string => Boolean(x)),
+    );
+    return allSolutions.filter(
+      (s) =>
+        s.id !== currentOverviewArticle?.id &&
+        !existingIds.has(s.id) &&
+        !existingHrefs.has(`/solution/${s.slug}`),
+    );
+  }, [allSolutions, currentChildItems, currentGroup, currentOverviewArticle?.id]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
 
   // ── Column 2 Group Handlers ─────────────────────────────────
 
@@ -601,23 +913,36 @@ function SolutionsPageInner() {
     [defaultSolutionId, toast, updateFullMenuMutation],
   );
 
-  const handleMoveGroup = (index: number, dir: -1 | 1) => {
-    const target = index + dir;
-    if (target < 0 || target >= groups.length) return;
-    const next = [...groups];
-    const [moved] = next.splice(index, 1);
-    next.splice(target, 0, moved);
-    saveGroupsList(next, defaultSolutionId, "Đã cập nhật thứ tự Cột 2");
-  };
+  const handleGroupTabDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+      const oldIdx = groups.findIndex((g) => g.id === active.id);
+      const newIdx = groups.findIndex((g) => g.id === over.id);
+      if (oldIdx === -1 || newIdx === -1) return;
+      const reordered = arrayMove(groups, oldIdx, newIdx);
+      saveGroupsList(
+        reordered,
+        defaultSolutionId,
+        "Đã cập nhật thứ tự nhóm Cột 2",
+      );
+    },
+    [defaultSolutionId, groups, saveGroupsList],
+  );
 
-  const handleToggleGroupActive = (group: MegaMenuSolutionItem, active: boolean) => {
+  const handleToggleGroupActive = (
+    group: MegaMenuSolutionItem,
+    active: boolean,
+  ) => {
     const next = groups.map((g) =>
       g.id === group.id ? { ...g, isActive: active } : g,
     );
     saveGroupsList(
       next,
       defaultSolutionId,
-      active ? `Đã hiện nhóm ${group.name}` : `Đã ẩn nhóm ${group.name}`,
+      active
+        ? `Đã hiện nhóm ${group.name} trên Cột 2`
+        : `Đã ẩn nhóm ${group.name} khỏi Cột 2`,
     );
   };
 
@@ -658,7 +983,9 @@ function SolutionsPageInner() {
       setModalGroupSlug(found.slug);
       setModalCtaHref(`/solution/${found.slug}`);
       if (!modalCtaLabel.trim()) {
-        setModalCtaLabel(`Xem giải pháp ${modalGroupName.trim() || found.title}`);
+        setModalCtaLabel(
+          `Xem giải pháp ${modalGroupName.trim() || found.title}`,
+        );
       }
     }
   };
@@ -690,7 +1017,7 @@ function SolutionsPageInner() {
         defaultSolutionId ?? id,
         `Đã thêm nhóm giải pháp "${name}"`,
       );
-      setSelectedGroupState(id);
+      setActiveFolderState(id);
     } else if (groupModalMode === "edit" && currentGroup) {
       const next = groups.map((g) =>
         g.id === currentGroup.id
@@ -717,7 +1044,7 @@ function SolutionsPageInner() {
         ? (next[0]?.id ?? null)
         : defaultSolutionId;
     saveGroupsList(next, nextDefault, `Đã xoá nhóm "${currentGroup.name}"`);
-    setSelectedGroupState(next[0]?.id ?? "");
+    setActiveFolderState(next[0]?.id ?? "__all__");
     setGroupModalMode("closed");
   };
 
@@ -754,6 +1081,28 @@ function SolutionsPageInner() {
     [toast, updateDetailsMutation],
   );
 
+  const handleChildDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      if (!currentGroup) return;
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+
+      const rowIds = currentChildItems.map((_, i) => `child-${i}`);
+      const oldIdx = rowIds.indexOf(String(active.id));
+      const newIdx = rowIds.indexOf(String(over.id));
+      if (oldIdx === -1 || newIdx === -1) return;
+
+      const reordered = arrayMove(currentChildItems, oldIdx, newIdx);
+      saveGroupChildren(
+        currentGroup,
+        reordered,
+        currentGroup.cta,
+        `Đã cập nhật thứ tự Cột 3 của ${currentGroup.name}`,
+      );
+    },
+    [currentChildItems, currentGroup, saveGroupChildren],
+  );
+
   const handleAttachExistingArticle = useCallback(
     (solutionId: string, targetGroup?: MegaMenuSolutionItem) => {
       const grp = targetGroup ?? currentGroup;
@@ -761,7 +1110,9 @@ function SolutionsPageInner() {
       if (!grp || !sol) return;
       const items = flattenGroupItems(grp);
       const href = `/solution/${sol.slug}`;
-      if (items.some((it) => it.href === href)) {
+      if (
+        items.some((it) => it.solutionId === sol.id || it.href === href)
+      ) {
         toast({
           title: "Bài viết này đã có trong nhóm",
           color: "warning",
@@ -770,9 +1121,12 @@ function SolutionsPageInner() {
       }
       saveGroupChildren(
         grp,
-        [...items, { label: sol.title, href }],
+        [
+          ...items,
+          { label: sol.title, href, isActive: true, solutionId: sol.id },
+        ],
         grp.cta,
-        `Đã gắn "${sol.title}" vào nhóm ${grp.name}`,
+        `Đã đưa "${sol.title}" vào nhóm ${grp.name}`,
       );
     },
     [allSolutions, currentGroup, saveGroupChildren, toast],
@@ -782,24 +1136,12 @@ function SolutionsPageInner() {
     if (!currentGroup) return;
     saveGroupChildren(
       currentGroup,
-      [...currentChildItems, { label: "Mục mới", href: "" }],
+      [
+        ...currentChildItems,
+        { label: "Mục liên kết mới", href: "", isActive: true },
+      ],
       currentGroup.cta,
-      "Đã thêm mục mới vào Cột 3",
-    );
-  };
-
-  const handleMoveChild = (index: number, dir: -1 | 1) => {
-    if (!currentGroup) return;
-    const target = index + dir;
-    if (target < 0 || target >= currentChildItems.length) return;
-    const next = [...currentChildItems];
-    const [moved] = next.splice(index, 1);
-    next.splice(target, 0, moved);
-    saveGroupChildren(
-      currentGroup,
-      next,
-      currentGroup.cta,
-      "Đã đổi thứ tự mục Cột 3",
+      "Đã thêm dòng mới vào Cột 3",
     );
   };
 
@@ -808,7 +1150,12 @@ function SolutionsPageInner() {
     const next = currentChildItems.map((it, idx) =>
       idx === index ? { ...it, label } : it,
     );
-    saveGroupChildren(currentGroup, next);
+    saveGroupChildren(
+      currentGroup,
+      next,
+      currentGroup.cta,
+      "Đã lưu tên ngắn trên Cột 3 Menu",
+    );
   };
 
   const handleSaveChildHref = (index: number, href: string) => {
@@ -819,14 +1166,27 @@ function SolutionsPageInner() {
     saveGroupChildren(currentGroup, next);
   };
 
-  const handleRemoveChild = (index: number) => {
+  const handleToggleChildCol3 = (index: number, show: boolean) => {
+    if (!currentGroup) return;
+    const next = currentChildItems.map((it, idx) =>
+      idx === index ? { ...it, isActive: show } : it,
+    );
+    saveGroupChildren(
+      currentGroup,
+      next,
+      currentGroup.cta,
+      show ? "Đã bật hiển thị trên Cột 3" : "Đã ẩn khỏi Cột 3",
+    );
+  };
+
+  const handleUnassignChild = (index: number) => {
     if (!currentGroup) return;
     const next = currentChildItems.filter((_, idx) => idx !== index);
     saveGroupChildren(
       currentGroup,
       next,
       currentGroup.cta,
-      "Đã gỡ mục khỏi Cột 3",
+      `Đã bỏ mục khỏi nhóm ${currentGroup.name}`,
     );
   };
 
@@ -853,63 +1213,66 @@ function SolutionsPageInner() {
     );
   };
 
-  // ── "Tất cả bài viết" Table Handlers ────────────────────────
+  // ── Pool ("Chưa gắn nhóm" & "Tất cả") Filtering & Reorder ────
 
-  const isFiltered = Boolean(
-    filters.fieldId ||
-      (filters.isPublished !== "" && filters.isPublished !== undefined),
+  const poolBaseList =
+    activeFolder === "__unassigned__" ? unassignedSolutions : allSolutions;
+
+  const isPoolFiltered = Boolean(
+    filterFieldId || filterPublished !== "" || searchQuery.trim(),
   );
 
-  const displayedSolutions = useMemo(() => {
-    return localOrder ?? (solutionsData?.items ?? []);
-  }, [localOrder, solutionsData?.items]);
+  const displayedPoolSolutions = useMemo(() => {
+    const base = localPoolOrder ?? poolBaseList;
+    const q = searchQuery.trim().toLowerCase();
+    return base.filter((s) => {
+      if (filterFieldId && s.field?.id !== filterFieldId) return false;
+      if (filterPublished === "true" && !s.isPublished) return false;
+      if (filterPublished === "false" && s.isPublished) return false;
+      if (
+        q &&
+        !s.title.toLowerCase().includes(q) &&
+        !s.slug.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    filterFieldId,
+    filterPublished,
+    localPoolOrder,
+    poolBaseList,
+    searchQuery,
+  ]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const handleDragEnd = useCallback(
+  const handlePoolDragEnd = useCallback(
     (event: DragEndEvent) => {
+      if (activeFolder !== "__all__" || isPoolFiltered) return;
       const { active, over } = event;
       if (!over || active.id === over.id) return;
 
-      const items = [...displayedSolutions];
+      const items = [...displayedPoolSolutions];
       const oldIdx = items.findIndex((s) => s.id === active.id);
       const newIdx = items.findIndex((s) => s.id === over.id);
       if (oldIdx === -1 || newIdx === -1) return;
 
       const reordered = arrayMove(items, oldIdx, newIdx);
-      setLocalOrder(reordered);
+      setLocalPoolOrder(reordered);
 
-      const baseOrder = ((filters.page || 1) - 1) * (filters.limit || 20);
       const payload = reordered.map((s, i) => ({
         id: s.id,
-        order: baseOrder + i + 1,
+        order: i + 1,
       }));
 
       reorderMutation.mutate(payload, {
         onSuccess: () => {
-          queryClient.setQueryData(
-            solutionKeys.list(filters),
-            (old: unknown) => {
-              if (!old || typeof old !== "object") return old;
-              return {
-                ...old,
-                items: reordered.map((item, idx) => ({
-                  ...item,
-                  order: baseOrder + idx + 1,
-                })),
-              };
-            },
-          );
-          setLocalOrder(null);
+          queryClient.invalidateQueries({ queryKey: solutionKeys.all });
+          setLocalPoolOrder(null);
           toast({ title: "Đã cập nhật vị trí bài viết", color: "success" });
         },
         onError: (error) => {
-          setLocalOrder(null);
+          setLocalPoolOrder(null);
           toast({
             title: "Sắp xếp thất bại",
             description: error.message,
@@ -918,7 +1281,14 @@ function SolutionsPageInner() {
         },
       });
     },
-    [displayedSolutions, filters, reorderMutation, queryClient, toast],
+    [
+      activeFolder,
+      displayedPoolSolutions,
+      isPoolFiltered,
+      queryClient,
+      reorderMutation,
+      toast,
+    ],
   );
 
   const handlePublish = useCallback(
@@ -947,8 +1317,32 @@ function SolutionsPageInner() {
 
   const handleDelete = useCallback(() => {
     if (!deleteTarget) return;
-    deleteMutation.mutate(deleteTarget.id, {
+    const deletedId = deleteTarget.id;
+    const deletedSlug = deleteTarget.slug;
+    deleteMutation.mutate(deletedId, {
       onSuccess: () => {
+        // Also clean up references to deleted article from any Mega Menu groups
+        if (canUpdateMenu && groups.length > 0) {
+          const cleanedGroups = groups.map((g) => ({
+            ...g,
+            solutionId: g.solutionId === deletedId ? null : g.solutionId,
+            sections: [
+              {
+                title: g.sections?.[0]?.title ?? "",
+                items: flattenGroupItems(g).filter(
+                  (it) =>
+                    it.solutionId !== deletedId &&
+                    it.href !== `/solution/${deletedSlug}`,
+                ),
+              },
+            ],
+          }));
+          updateFullMenuMutation.mutate({
+            solutions: cleanedGroups,
+            defaultSolutionId,
+          });
+        }
+
         toast({
           title: "Đã xoá",
           description: `"${deleteTarget.title}" đã được xoá.`,
@@ -964,7 +1358,15 @@ function SolutionsPageInner() {
         });
       },
     });
-  }, [deleteTarget, deleteMutation, toast]);
+  }, [
+    canUpdateMenu,
+    defaultSolutionId,
+    deleteMutation,
+    deleteTarget,
+    groups,
+    toast,
+    updateFullMenuMutation,
+  ]);
 
   if (isLoading || isMenuLoading) {
     return (
@@ -974,25 +1376,21 @@ function SolutionsPageInner() {
     );
   }
 
-  const totalArticlesCount =
-    allSolutionsData?.total ?? solutionsData?.total ?? allSolutions.length;
-
   return (
     <>
       <div className="space-y-5">
-        {/* Top Header */}
+        {/* Page Header (Unified with Hoạt động!) */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="mb-1 inline-block rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-              Gộp Danh mục 2 + Danh mục 3 + Bài viết Giải pháp
+              Danh mục 2 &amp; 3 • Đồng bộ thao tác như trang Hoạt động
             </span>
             <h1 className="text-xl font-bold text-text">
-              Quản lý Giải pháp &amp; Nội dung chi tiết
+              Quản lý Giải pháp (Nhóm Cột 2, Mục con Cột 3 &amp; Bài viết)
             </h1>
             <p className="text-sm text-text-muted">
-              Chọn <strong>Nhóm giải pháp (Cột 2)</strong> ở khung trái để quản
-              lý và viết bài cho các <strong>Giải pháp con (Cột 3)</strong> ngay
-              ở khung phải.
+              Chọn nhóm ở thanh Tab Cột 2 bên dưới để viết bài, kéo-thả thứ tự,
+              đổi tên ngắn trên Menu và bật/tắt hiển thị trên cùng một bảng.
             </p>
           </div>
 
@@ -1003,31 +1401,21 @@ function SolutionsPageInner() {
             >
               {showPreview ? "Ẩn xem thử Menu" : "Xem thử Mega Menu"}
             </AppButton>
-
-            <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode("split")}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === "split"
-                    ? "bg-primary text-primary-fg shadow-2xs"
-                    : "text-text-muted hover:text-text"
-                }`}
+            {canCreate && (
+              <AppButton
+                onClick={() =>
+                  router.push(
+                    currentGroup
+                      ? `/solutions/new?assignGroup=${encodeURIComponent(currentGroup.id)}`
+                      : "/solutions/new",
+                  )
+                }
               >
-                Theo bố cục Menu (Cột 2 &amp; 3)
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("all")}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === "all"
-                    ? "bg-primary text-primary-fg shadow-2xs"
-                    : "text-text-muted hover:text-text"
-                }`}
-              >
-                Tất cả bài viết ({totalArticlesCount})
-              </button>
-            </div>
+                {currentGroup
+                  ? `+ Thêm bài vào ${currentGroup.name}`
+                  : "+ Tạo bài viết Giải pháp mới"}
+              </AppButton>
+            )}
           </div>
         </div>
 
@@ -1038,142 +1426,120 @@ function SolutionsPageInner() {
           />
         )}
 
-        {/* ── VIEW A: SPLIT MASTER-DETAIL (Cột 2 trái - Cột 3 & Bài viết phải) ── */}
-        {viewMode === "split" ? (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[270px_1fr]">
-            {/* LEFT PANE: Cột 2 — Nhóm Giải pháp */}
-            <div className="rounded-xl border border-border bg-surface p-3 shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Cột 2: Nhóm Giải pháp ({groups.length})
-                </span>
-                {canUpdateMenu && (
-                  <button
-                    type="button"
-                    onClick={openCreateGroupModal}
-                    className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                  >
-                    + Thêm nhóm
-                  </button>
-                )}
-              </div>
+        {/* ── OPTION B: TOP HORIZONTAL TABS FOR COLUMN 2 GROUPS ── */}
+        <div className="rounded-xl border border-border bg-surface p-3 shadow-sm space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+              Cột 2 Mega Menu — Chọn nhóm giải pháp (kéo `≡` để đổi thứ tự Cột
+              2):
+            </span>
+            {canUpdateMenu && (
+              <button
+                type="button"
+                onClick={openCreateGroupModal}
+                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+              >
+                + Thêm nhóm Cột 2
+              </button>
+            )}
+          </div>
 
-              {groups.length === 0 ? (
-                <div className="py-6 text-center text-xs text-text-muted">
-                  Chưa có nhóm giải pháp nào.
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {groups.map((grp, idx) => {
-                    const isSelected = grp.id === selectedGroupId;
-                    const isDefault = grp.id === defaultSolutionId;
-                    const count = flattenGroupItems(grp).length;
-                    return (
-                      <div
-                        key={grp.id}
-                        onClick={() => setSelectedGroupState(grp.id)}
-                        className={`group flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition-colors cursor-pointer ${
-                          isSelected
-                            ? "border-primary bg-primary/10"
-                            : "border-transparent hover:border-border hover:bg-surface-muted/60"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 text-sm font-bold text-text">
-                            <span className="truncate">{grp.name}</span>
-                            {isDefault && (
-                              <span
-                                className="text-xs text-primary"
-                                title="Mặc định khi mở Mega Menu"
-                              >
-                                ★
-                              </span>
-                            )}
-                            {grp.isActive === false && (
-                              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-normal text-text-muted">
-                                Đang ẩn
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-text-muted">
-                            {count} giải pháp con
-                          </div>
-                        </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleGroupTabDragEnd}
+            >
+              <SortableContext
+                items={groups.map((g) => g.id)}
+                strategy={horizontalListSortingStrategy}
+              >
+                {groups.map((grp) => (
+                  <SortableGroupTab
+                    key={grp.id}
+                    group={grp}
+                    isSelected={activeFolder === grp.id}
+                    isDefault={grp.id === defaultSolutionId}
+                    childCount={flattenGroupItems(grp).length}
+                    isDragDisabled={
+                      !canUpdateMenu || updateFullMenuMutation.isPending
+                    }
+                    onSelect={() => setActiveFolderState(grp.id)}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
 
-                        {canUpdateMenu && (
-                          <div
-                            className="flex items-center gap-1 shrink-0"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => handleMoveGroup(idx, -1)}
-                              className="rounded border border-border px-1.5 py-0.5 text-[11px] text-text-muted hover:bg-surface hover:text-text disabled:opacity-30 cursor-pointer"
-                              title="Lên"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === groups.length - 1}
-                              onClick={() => handleMoveGroup(idx, 1)}
-                              className="rounded border border-border px-1.5 py-0.5 text-[11px] text-text-muted hover:bg-surface hover:text-text disabled:opacity-30 cursor-pointer"
-                              title="Xuống"
-                            >
-                              ↓
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <div className="mx-1 h-5 w-px shrink-0 bg-border" />
 
-            {/* RIGHT PANE: Cột 3 + Bài viết thuộc nhóm đang chọn */}
-            <div className="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm space-y-4">
-              {!currentGroup ? (
-                <div className="py-12 text-center text-sm text-text-muted">
-                  Chọn hoặc thêm một nhóm giải pháp ở khung bên trái để bắt đầu.
-                </div>
-              ) : (
-                <>
-                  {/* Selected Group Top Toolbar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
-                    <div>
-                      <div className="text-xs text-text-muted">
-                        Nhóm đang chọn (Cột 2):
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-text">
-                          {currentGroup.name}
-                        </h2>
-                        {currentGroup.id === defaultSolutionId ? (
-                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                            ★ Mặc định khi mở menu
-                          </span>
-                        ) : (
-                          canUpdateMenu && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleSetDefaultGroup(currentGroup.id)
-                              }
-                              className="rounded-full border border-border px-2.5 py-0.5 text-xs text-text-muted hover:border-primary hover:text-primary cursor-pointer"
-                            >
-                              Đặt làm mặc định
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
+            <button
+              type="button"
+              onClick={() => setActiveFolderState("__unassigned__")}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                activeFolder === "__unassigned__"
+                  ? "border-primary bg-primary text-primary-fg shadow-2xs"
+                  : "border-border bg-surface text-text-muted hover:bg-surface-muted hover:text-text"
+              }`}
+            >
+              <span>Chưa gắn nhóm</span>
+              <span
+                className={`rounded-full px-1.5 py-0.2 text-[11px] ${
+                  activeFolder === "__unassigned__"
+                    ? "bg-white/20 text-white"
+                    : "bg-amber-500/15 text-amber-700"
+                }`}
+              >
+                {unassignedSolutions.length}
+              </span>
+            </button>
 
-                    <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveFolderState("__all__")}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                activeFolder === "__all__"
+                  ? "border-primary bg-primary text-primary-fg shadow-2xs"
+                  : "border-border bg-surface text-text-muted hover:bg-surface-muted hover:text-text"
+              }`}
+            >
+              <span>Tất cả</span>
+              <span className="opacity-75">({allSolutions.length})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ── FULL-WIDTH HOẠT ĐỘNG-STYLE TABLE WORKSPACE ── */}
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          {currentGroup ? (
+            <>
+              {/* Group Context Strip & Pinned Overview Article */}
+              <div className="border-b border-border p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-base font-bold text-text">
+                      Nhóm {currentGroup.name}
+                    </h2>
+                    {currentGroup.id === defaultSolutionId ? (
+                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        ★ Mặc định khi mở
+                      </span>
+                    ) : (
+                      canUpdateMenu && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSetDefaultGroup(currentGroup.id)
+                          }
+                          className="rounded-full border border-border px-2.5 py-0.5 text-xs text-text-muted hover:border-primary hover:text-primary cursor-pointer"
+                        >
+                          Đặt làm mặc định
+                        </button>
+                      )
+                    )}
+                    <div className="pl-1">
                       <FormSwitch
-                        id={`switch-grp-active-${currentGroup.id}`}
-                        label="Hiện nhóm trên Menu"
+                        id={`switch-grp-col2-${currentGroup.id}`}
+                        label="Hiện nhóm ở Cột 2"
                         checked={currentGroup.isActive !== false}
                         disabled={!canUpdateMenu}
                         onChange={(e) =>
@@ -1183,37 +1549,77 @@ function SolutionsPageInner() {
                           )
                         }
                       />
-                      {canUpdateMenu && (
-                        <AppButton
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openEditGroupModal(currentGroup)}
-                        >
-                          Cài đặt nhóm
-                        </AppButton>
-                      )}
-                      {canCreate && (
-                        <AppButton
-                          size="sm"
-                          onClick={() =>
-                            router.push(
-                              `/solutions/new?assignGroup=${encodeURIComponent(currentGroup.id)}`,
-                            )
-                          }
-                        >
-                          + Viết bài giải pháp con mới
-                        </AppButton>
-                      )}
                     </div>
                   </div>
 
-                  {/* Overview Article & Bottom CTA Box */}
-                  <div className="rounded-lg border border-border bg-surface-muted/30 p-3.5 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                        Bài viết tổng quan của nhóm &amp; Nút CTA cuối Cột 3
-                      </span>
-                      <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canUpdateMenu && pickableForCurrentGroup.length > 0 && (
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            handleAttachExistingArticle(e.target.value);
+                            e.target.value = "";
+                          }
+                        }}
+                        className="h-8 max-w-[270px] rounded-md border border-border bg-surface px-2.5 text-xs text-text focus:border-primary focus:outline-none"
+                      >
+                        <option value="">
+                          + Nhặt bài có sẵn đưa vào {currentGroup.name}...
+                        </option>
+                        {pickableForCurrentGroup.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {canUpdateMenu && (
+                      <button
+                        type="button"
+                        onClick={handleAddCustomChild}
+                        className="h-8 rounded-md border border-border px-2.5 text-xs font-medium text-text hover:bg-surface-muted cursor-pointer"
+                      >
+                        + Dòng link tuỳ chỉnh
+                      </button>
+                    )}
+
+                    {canUpdateMenu && (
+                      <button
+                        type="button"
+                        onClick={() => openEditGroupModal(currentGroup)}
+                        className="h-8 rounded-md border border-border px-2.5 text-xs font-medium text-text hover:bg-surface-muted cursor-pointer"
+                      >
+                        Cài đặt nhóm
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pinned Overview Article & Bottom CTA Banner */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-10 w-14 shrink-0 overflow-hidden rounded border border-border bg-surface">
+                      {currentOverviewArticle?.thumbnail ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={currentOverviewArticle.thumbnail}
+                          alt={currentOverviewArticle.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-primary">
+                          CTA
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary-fg">
+                          Bài tổng quan &amp; CTA
+                        </span>
                         {currentOverviewArticle ? (
                           <button
                             type="button"
@@ -1222,323 +1628,335 @@ function SolutionsPageInner() {
                                 `/solutions/${currentOverviewArticle.id}`,
                               )
                             }
-                            className="rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                            className="truncate font-semibold text-text hover:text-primary hover:underline cursor-pointer"
                           >
-                            Sửa bài tổng quan
-                          </button>
-                        ) : (
-                          canCreate && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                router.push(
-                                  `/solutions/new?assignOverview=${encodeURIComponent(currentGroup.id)}`,
-                                )
-                              }
-                              className="rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
-                            >
-                              + Viết bài tổng quan mới
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs">
-                      <div className="space-y-0.5">
-                        {currentOverviewArticle ? (
-                          <div className="font-semibold text-text">
                             {currentOverviewArticle.title}
-                          </div>
-                        ) : (
-                          <div className="text-text-muted italic">
-                            Chưa gắn bài viết tổng quan (đang trỏ về{" "}
-                            {currentGroup.cta?.href || "/solution"})
-                          </div>
-                        )}
-                        <div className="text-text-muted">
-                          Nút CTA:{" "}
-                          <strong className="text-primary">
-                            {currentGroup.cta?.label ||
-                              `Xem giải pháp ${currentGroup.name}`}{" "}
-                            →
-                          </strong>{" "}
-                          ({currentGroup.cta?.href || "/solution"})
-                        </div>
-                      </div>
-
-                      {canUpdateMenu && allSolutions.length > 0 && (
-                        <select
-                          value={currentOverviewArticle?.id ?? ""}
-                          onChange={(e) => {
-                            if (e.target.value) {
-                              handleChangeOverviewArticle(e.target.value);
-                            }
-                          }}
-                          className="h-8 max-w-[260px] rounded-md border border-border bg-surface px-2.5 text-xs text-text focus:border-primary focus:outline-none"
-                        >
-                          <option value="">
-                            -- Chọn bài viết làm tổng quan nhóm --
-                          </option>
-                          {allSolutions.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.title}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Column 3 Children List */}
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                        Cột 3: Các giải pháp / bài viết con thuộc{" "}
-                        {currentGroup.name} ({currentChildItems.length})
-                      </span>
-
-                      {canUpdateMenu && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {allSolutions.length > 0 && (
-                            <select
-                              defaultValue=""
-                              onChange={(e) => {
-                                if (e.target.value) {
-                                  handleAttachExistingArticle(e.target.value);
-                                  e.target.value = "";
-                                }
-                              }}
-                              className="h-8 max-w-[260px] rounded-md border border-border bg-surface px-2.5 text-xs text-text focus:border-primary focus:outline-none"
-                            >
-                              <option value="">
-                                + Gắn bài viết có sẵn vào {currentGroup.name}...
-                              </option>
-                              {allSolutions.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.title}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleAddCustomChild}
-                            className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-text hover:bg-surface-muted cursor-pointer"
-                          >
-                            + Thêm dòng text/link
                           </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="divide-y divide-border rounded-lg border border-border">
-                      {currentChildItems.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-text-muted">
-                          Nhóm <strong>{currentGroup.name}</strong> chưa có mục
-                          con nào ở Cột 3. Bấm{" "}
-                          <strong>&ldquo;+ Viết bài giải pháp con mới&rdquo;</strong>{" "}
-                          hoặc chọn từ <strong>&ldquo;+ Gắn bài viết có sẵn&rdquo;</strong>.
-                        </div>
-                      ) : (
-                        currentChildItems.map((item, idx) => (
-                          <GroupChildItemRow
-                            key={`${item.label}-${item.href ?? ""}-${idx}`}
-                            item={item}
-                            index={idx}
-                            total={currentChildItems.length}
-                            linkedArticle={findArticleByHrefOrId(
-                              allSolutions,
-                              item.href,
-                            )}
-                            canUpdateMenu={canUpdateMenu}
-                            onMove={handleMoveChild}
-                            onSaveLabel={handleSaveChildLabel}
-                            onSaveHref={handleSaveChildHref}
-                            onRemove={handleRemoveChild}
-                            onEditArticle={(id) =>
-                              router.push(`/solutions/${id}`)
-                            }
-                          />
-                        ))
-                      )}
+                        ) : (
+                          <span className="italic text-text-muted">
+                            Chưa gắn bài viết tổng quan riêng
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-text-muted">
+                        Nút cuối Cột 3:{" "}
+                        <strong className="text-primary">
+                          {currentGroup.cta?.label ||
+                            `Xem giải pháp ${currentGroup.name}`}{" "}
+                          →
+                        </strong>{" "}
+                        ({currentGroup.cta?.href || "/solution"})
+                      </div>
                     </div>
                   </div>
-                </>
-              )}
-            </div>
-          </div>
-        ) : (
-          /* ── VIEW B: TẤT CẢ BÀI VIẾT GIẢI PHÁP ── */
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <DropdownSelect
-                  value={filters.fieldId ?? ""}
-                  onChange={(val) => {
-                    setLocalOrder(null);
-                    setFilters((f) => ({
-                      ...f,
-                      fieldId: val || undefined,
-                      page: 1,
-                    }));
-                  }}
-                  options={[
-                    { value: "", label: "Tất cả lĩnh vực" },
-                    ...(operationFields?.map((field) => ({
-                      value: field.id,
-                      label: field.name,
-                    })) ?? []),
-                  ]}
-                />
 
-                <DropdownSelect
-                  value={
-                    filters.isPublished === ""
-                      ? ""
-                      : filters.isPublished
-                        ? "true"
-                        : "false"
-                  }
-                  onChange={(val) => {
-                    setLocalOrder(null);
-                    setFilters((f) => ({
-                      ...f,
-                      isPublished: val === "" ? "" : val === "true",
-                      page: 1,
-                    }));
-                  }}
-                  options={[
-                    { value: "", label: "Tất cả trạng thái" },
-                    { value: "true", label: "Đã xuất bản" },
-                    { value: "false", label: "Bản nháp" },
-                  ]}
-                />
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {currentOverviewArticle && (
+                      <PublishToggle
+                        isPublished={currentOverviewArticle.isPublished}
+                        onToggle={(val) =>
+                          handlePublish(currentOverviewArticle.id, val)
+                        }
+                        isLoading={publishMutation.isPending}
+                      />
+                    )}
 
-                {isFiltered && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLocalOrder(null);
-                      setFilters((f) => ({
-                        ...f,
-                        fieldId: "",
-                        isPublished: "",
-                        page: 1,
-                      }));
-                    }}
-                    className="text-xs font-medium text-primary hover:underline cursor-pointer"
-                  >
-                    Xoá bộ lọc
-                  </button>
-                )}
+                    {canUpdateMenu && allSolutions.length > 0 && (
+                      <select
+                        value={currentOverviewArticle?.id ?? ""}
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            handleChangeOverviewArticle(e.target.value);
+                          }
+                        }}
+                        className="h-7 max-w-[210px] rounded border border-border bg-surface px-2 text-xs text-text focus:border-primary focus:outline-none"
+                      >
+                        <option value="">-- Đổi bài tổng quan --</option>
+                        {allSolutions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {currentOverviewArticle ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(`/solutions/${currentOverviewArticle.id}`)
+                        }
+                        className="rounded border border-primary/30 bg-surface px-2.5 py-1 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                      >
+                        Sửa bài tổng quan
+                      </button>
+                    ) : (
+                      canCreate && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.push(
+                              `/solutions/new?assignOverview=${encodeURIComponent(currentGroup.id)}`,
+                            )
+                          }
+                          className="rounded border border-primary/30 bg-surface px-2.5 py-1 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                        >
+                          + Viết bài tổng quan
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
               </div>
 
-              {canCreate && (
-                <AppButton onClick={() => router.push("/solutions/new")}>
-                  + Tạo bài viết Giải pháp mới
-                </AppButton>
-              )}
-            </div>
-
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
-              >
-                <SortableContext
-                  items={displayedSolutions.map((s) => s.id)}
-                  strategy={verticalListSortingStrategy}
+              {/* Group Children Table (Identical columns to Hoạt động!) */}
+              <div className="overflow-x-auto">
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleChildDragEnd}
                 >
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-surface-muted/50">
-                        <th className="w-10 px-3 py-2.5 text-center text-xs font-semibold uppercase text-text-muted" />
-                        <th className="w-12 px-2 py-2.5 text-center text-xs font-semibold uppercase text-text-muted">
-                          STT
+                  <table className="w-full text-left text-sm text-text">
+                    <thead className="border-b border-border bg-surface-muted/60 text-xs font-semibold uppercase text-text-muted">
+                      <tr>
+                        <th className="w-10 px-3 py-3 text-center">
+                          <span className="sr-only">Kéo thả</span>
                         </th>
-                        <th className="w-16 px-2.5 py-2.5 text-left text-xs font-semibold uppercase text-text-muted">
-                          Ảnh
+                        <th className="w-12 px-2 py-3 text-center">STT</th>
+                        <th className="w-16 px-2.5 py-3">Ảnh</th>
+                        <th className="px-3 py-3">Bài viết Giải pháp</th>
+                        <th className="px-3 py-3">
+                          Tên ngắn trên Cột 3 Menu
                         </th>
-                        <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-text-muted">
-                          Tiêu đề bài viết
+                        <th className="w-28 px-2.5 py-3 text-center">
+                          Xuất bản bài
                         </th>
-                        <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-text-muted">
-                          Thuộc nhóm Menu (Cột 2)
+                        <th className="w-32 px-2.5 py-3 text-center">
+                          Hiện Cột 3 Menu
                         </th>
-                        <th className="px-2.5 py-2.5 text-center text-xs font-semibold uppercase text-text-muted">
-                          Trạng thái
-                        </th>
-                        <th className="w-24 px-2.5 py-2.5 text-center text-xs font-semibold uppercase text-text-muted">
+                        <th className="w-28 px-2.5 py-3 text-center">
                           Thao tác
                         </th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {displayedSolutions.length === 0 ? (
+                    <tbody className="divide-y divide-border">
+                      {currentChildItems.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={7}
-                            className="py-12 text-center text-sm text-text-muted"
+                            colSpan={8}
+                            className="px-4 py-10 text-center text-sm text-text-muted"
                           >
-                            Chưa có bài viết giải pháp nào
+                            Nhóm <strong>{currentGroup.name}</strong> chưa có
+                            bài viết con nào ở Cột 3. Bấm{" "}
+                            <strong>
+                              &ldquo;+ Thêm bài vào {currentGroup.name}&rdquo;
+                            </strong>{" "}
+                            hoặc chọn ở ô{" "}
+                            <strong>
+                              &ldquo;+ Nhặt bài có sẵn đưa vào{" "}
+                              {currentGroup.name}&rdquo;
+                            </strong>{" "}
+                            phía trên.
                           </td>
                         </tr>
                       ) : (
-                        displayedSolutions.map((solution, idx) => (
-                          <SortableSolutionRow
-                            key={solution.id}
-                            solution={solution}
-                            index={idx}
-                            page={filters.page || 1}
-                            limit={filters.limit || 20}
-                            isDragDisabled={
-                              isFiltered ||
-                              !canUpdate ||
-                              reorderMutation.isPending
-                            }
-                            groupBadges={
-                              membershipsBySolutionId.get(solution.id) ?? []
-                            }
-                            groups={groups}
-                            canUpdateMenu={canUpdateMenu}
-                            onQuickAssignGroup={(sol, grpId) => {
-                              const grp = groups.find((g) => g.id === grpId);
-                              if (grp) handleAttachExistingArticle(sol.id, grp);
-                            }}
-                            onPublish={handlePublish}
-                            isPublishing={publishMutation.isPending}
-                            onDelete={() => setDeleteTarget(solution)}
-                            canDelete={canDelete}
-                            router={router}
-                          />
-                        ))
+                        <SortableContext
+                          items={currentChildItems.map((_, i) => `child-${i}`)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          {currentChildItems.map((item, idx) => (
+                            <SortableGroupChildRow
+                              key={`child-${idx}`}
+                              rowId={`child-${idx}`}
+                              item={item}
+                              index={idx}
+                              linkedArticle={findArticleByHrefOrId(
+                                allSolutions,
+                                item.href,
+                                item.solutionId,
+                              )}
+                              canUpdateMenu={canUpdateMenu}
+                              canDeleteArticle={canDelete}
+                              isPublishing={publishMutation.isPending}
+                              onPublish={handlePublish}
+                              onSaveLabel={handleSaveChildLabel}
+                              onSaveHref={handleSaveChildHref}
+                              onToggleCol3={handleToggleChildCol3}
+                              onUnassign={handleUnassignChild}
+                              onDeleteArticle={(art) => setDeleteTarget(art)}
+                              onEditArticle={(id) =>
+                                router.push(`/solutions/${id}`)
+                              }
+                            />
+                          ))}
+                        </SortableContext>
                       )}
                     </tbody>
                   </table>
-                </SortableContext>
-              </DndContext>
-            </div>
+                </DndContext>
+              </div>
+            </>
+          ) : (
+            /* ── UNASSIGNED OR ALL ARTICLES FOLDER (Same table layout!) ── */
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+                <div className="text-xs text-text-muted">
+                  {activeFolder === "__unassigned__" ? (
+                    <>
+                      <strong className="text-text">
+                        Các bài viết chưa gắn vào nhóm Cột 2 nào (
+                        {unassignedSolutions.length}):
+                      </strong>{" "}
+                      Chọn nhóm ở cột <em>&ldquo;Chuyển vào nhóm Cột 2&rdquo;</em>{" "}
+                      để đưa bài vào Cột 3 của nhóm đó ngay lập tức.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-text">
+                        Toàn bộ kho bài viết Giải pháp ({allSolutions.length}):
+                      </strong>{" "}
+                      Tìm nhanh, lọc hoặc gắn bài viết vào các nhóm Cột 2.
+                    </>
+                  )}
+                </div>
 
-            <TablePagination
-              currentPage={filters.page || 1}
-              totalPages={solutionsData?.totalPages || 1}
-              onPageChange={(page) => {
-                setLocalOrder(null);
-                setFilters((f) => ({ ...f, page }));
-              }}
-              limit={filters.limit || 20}
-              onLimitChange={(limit) => {
-                setLocalOrder(null);
-                setFilters((f) => ({ ...f, limit, page: 1 }));
-              }}
-              label="Danh sách bài viết giải pháp"
-              disabled={isLoading || reorderMutation.isPending}
-              className="mt-4"
-            />
-          </div>
-        )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm tên hoặc slug..."
+                    className="h-8 w-44 rounded-md border border-border bg-surface px-2.5 text-xs text-text focus:border-primary focus:outline-none"
+                  />
+
+                  <DropdownSelect
+                    value={filterFieldId}
+                    onChange={(val) => {
+                      setLocalPoolOrder(null);
+                      setFilterFieldId(val || "");
+                    }}
+                    options={[
+                      { value: "", label: "Tất cả lĩnh vực" },
+                      ...(operationFields?.map((field) => ({
+                        value: field.id,
+                        label: field.name,
+                      })) ?? []),
+                    ]}
+                  />
+
+                  <DropdownSelect
+                    value={filterPublished}
+                    onChange={(val) => {
+                      setLocalPoolOrder(null);
+                      setFilterPublished(
+                        (val as "" | "true" | "false") ?? "",
+                      );
+                    }}
+                    options={[
+                      { value: "", label: "Tất cả trạng thái" },
+                      { value: "true", label: "Đã xuất bản" },
+                      { value: "false", label: "Bản nháp" },
+                    ]}
+                  />
+
+                  {isPoolFiltered && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterFieldId("");
+                        setFilterPublished("");
+                        setSearchQuery("");
+                      }}
+                      className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                    >
+                      Xoá lọc
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handlePoolDragEnd}
+                >
+                  <SortableContext
+                    items={displayedPoolSolutions.map((s) => s.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <table className="w-full text-left text-sm text-text">
+                      <thead className="border-b border-border bg-surface-muted/60 text-xs font-semibold uppercase text-text-muted">
+                        <tr>
+                          <th className="w-10 px-3 py-3 text-center" />
+                          <th className="w-12 px-2 py-3 text-center">STT</th>
+                          <th className="w-16 px-2.5 py-3">Ảnh</th>
+                          <th className="px-3 py-3">Bài viết Giải pháp</th>
+                          <th className="px-3 py-3">
+                            Chuyển / Gắn vào nhóm Cột 2
+                          </th>
+                          <th className="w-28 px-2.5 py-3 text-center">
+                            Xuất bản bài
+                          </th>
+                          <th className="w-32 px-2.5 py-3 text-center">
+                            Vai trò Menu
+                          </th>
+                          <th className="w-24 px-2.5 py-3 text-center">
+                            Thao tác
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {displayedPoolSolutions.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={8}
+                              className="py-10 text-center text-sm text-text-muted"
+                            >
+                              {activeFolder === "__unassigned__"
+                                ? "Tất cả bài viết đều đã được gắn vào nhóm Menu!"
+                                : "Không tìm thấy bài viết nào phù hợp."}
+                            </td>
+                          </tr>
+                        ) : (
+                          displayedPoolSolutions.map((solution, idx) => (
+                            <SortablePoolArticleRow
+                              key={solution.id}
+                              solution={solution}
+                              index={idx}
+                              isDragDisabled={
+                                activeFolder !== "__all__" ||
+                                isPoolFiltered ||
+                                !canUpdate ||
+                                reorderMutation.isPending
+                              }
+                              groupBadges={
+                                membershipsBySolutionId.get(solution.id) ?? []
+                              }
+                              groups={groups}
+                              canUpdateMenu={canUpdateMenu}
+                              onQuickAssignGroup={(sol, grpId) => {
+                                const grp = groups.find((g) => g.id === grpId);
+                                if (grp) {
+                                  handleAttachExistingArticle(sol.id, grp);
+                                }
+                              }}
+                              onPublish={handlePublish}
+                              isPublishing={publishMutation.isPending}
+                              onDelete={() => setDeleteTarget(solution)}
+                              canDelete={canDelete}
+                              router={router}
+                            />
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </SortableContext>
+                </DndContext>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Create / Edit Group Modal */}
@@ -1649,7 +2067,7 @@ function SolutionsPageInner() {
           <ModalHeader>Xác nhận xoá bài viết</ModalHeader>
           <ModalBody>
             <p>
-              Bạn có chắc muốn xoá bài viết giải pháp{" "}
+              Bạn có chắc muốn xoá vĩnh viễn bài viết giải pháp{" "}
               <strong>{deleteTarget?.title}</strong>?
             </p>
           </ModalBody>

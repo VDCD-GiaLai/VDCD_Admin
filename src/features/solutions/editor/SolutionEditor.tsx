@@ -703,6 +703,8 @@ export function SolutionEditor({
                         {
                           label: submitData.title,
                           href: `/solution/${submitData.slug}`,
+                          isActive: true,
+                          solutionId: solutionId ?? null,
                         },
                       ],
                     },
