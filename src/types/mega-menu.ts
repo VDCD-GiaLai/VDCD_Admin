@@ -10,6 +10,8 @@ export interface MegaMenuActivityItem {
 export interface MegaMenuSectionItem {
   label: string;
   href?: string;
+  isActive?: boolean;
+  solutionId?: string | null;
 }
 
 export interface MegaMenuSolutionSection {

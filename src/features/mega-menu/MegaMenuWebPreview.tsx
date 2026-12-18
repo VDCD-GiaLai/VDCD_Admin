@@ -29,9 +29,9 @@ export function MegaMenuWebPreview({
         : activeSolutions[0]?.id) ?? "";
 
   const activeSolution = activeSolutions.find((s) => s.id === resolvedId);
-  const childItems = (activeSolution?.sections ?? []).flatMap(
-    (sec) => sec.items ?? [],
-  );
+  const childItems = (activeSolution?.sections ?? [])
+    .flatMap((sec) => sec.items ?? [])
+    .filter((it) => it.isActive !== false);
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
