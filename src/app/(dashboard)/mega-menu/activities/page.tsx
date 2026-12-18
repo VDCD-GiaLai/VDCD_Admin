@@ -257,6 +257,7 @@ export default function MegaMenuActivitiesPage() {
 
                 <div className="flex items-center justify-between gap-4 md:justify-end shrink-0 pt-2 md:pt-5">
                   <FormSwitch
+                    id={`switch-activity-${item.id}`}
                     label="Hiện"
                     checked={item.isActive}
                     onChange={(e) =>
