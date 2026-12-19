@@ -2,6 +2,14 @@
  * Slide — homepage slideshow.
  * Maps to DB `slide` table + /slides API.
  */
+export interface SlideDetailBlogSummary {
+  id: string;
+  slug: string;
+  title: string;
+  isPublished: boolean;
+  heroImageUrl: string | null;
+}
+
 export interface Slide {
   id: string;
   title: string;
@@ -14,4 +22,5 @@ export interface Slide {
   order: number;
   isActive: boolean;
   createdAt: string;
+  detailBlog?: SlideDetailBlogSummary | null;
 }
