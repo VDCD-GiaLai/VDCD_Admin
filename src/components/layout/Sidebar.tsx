@@ -138,6 +138,7 @@ const MENU_ITEMS: MenuItem[] = [
         href: "/slide-detail-blogs",
         roles: ["superadmin", "editor"],
         icon: <SlideBlogIcon />,
+        hidden: true,
       },
       {
         label: "Page Banner",
