@@ -49,4 +49,4 @@ export type { ImagePickerModalProps, ImagePickerResult } from "./ImagePickerModa
 // ─── SidebarConfigPanel ─────────────────────────────────────
 
 export { SidebarConfigPanel } from "./SidebarConfigPanel";
-
+export { RecruitmentTabs } from "./RecruitmentTabs";

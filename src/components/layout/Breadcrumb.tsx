@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
  */
 const SEGMENT_LABELS: Record<string, string> = {
   "": "Dashboard",
-  organization: "Tổ chức",
+  organization: "Về chúng tôi",
   "operation-fields": "Lĩnh vực hoạt động",
   programs: "Hoạt động",
   solutions: "Giải pháp",
@@ -24,7 +24,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   "page-banners": "Page Banner",
   provinces: "Tỉnh thành",
   partners: "Đối tác",
-  leads: "Leads",
+  leads: "Ứng viên",
   "admin-users": "Quản lý Admin",
   profile: "Hồ sơ cá nhân",
   new: "Tạo mới",

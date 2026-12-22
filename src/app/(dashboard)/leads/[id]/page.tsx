@@ -65,7 +65,7 @@ export default function LeadDetailPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-text">Chi tiết liên hệ</h1>
+          <h1 className="text-xl font-bold text-text">Chi tiết ứng viên</h1>
           <p className="text-sm text-text-muted">
             Gửi lúc {format(new Date(lead.createdAt), "HH:mm dd/MM/yyyy")}
           </p>
