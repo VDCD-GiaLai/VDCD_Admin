@@ -2,6 +2,8 @@
 
 import { Suspense, useState, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useOrganization } from "@/features/organization/api";
+import { getUnitSlugs } from "@/features/organization/member-units";
 import {
   DndContext,
   closestCenter,
@@ -794,6 +796,13 @@ function SolutionsPageInner() {
     [allSolutionsData?.items],
   );
 
+  // Bài của đơn vị thành viên được quản lý ở "Về chúng tôi"
+  const { data: organization } = useOrganization();
+  const listedSolutions = useMemo(() => {
+    const unitSlugs = getUnitSlugs(organization?.ecosystemMembers);
+    return allSolutions.filter((s) => !unitSlugs.has(s.slug));
+  }, [allSolutions, organization?.ecosystemMembers]);
+
   const groups = useMemo(
     () =>
       [...(megaMenuData?.solutions ?? [])].sort((a, b) => a.order - b.order),
@@ -880,8 +889,8 @@ function SolutionsPageInner() {
 
   const unassignedSolutions = useMemo(
     () =>
-      allSolutions.filter((s) => !membershipsBySolutionId.has(s.id)),
-    [allSolutions, membershipsBySolutionId],
+      listedSolutions.filter((s) => !membershipsBySolutionId.has(s.id)),
+    [listedSolutions, membershipsBySolutionId],
   );
 
   // Articles available to pick into currentGroup
@@ -1252,7 +1261,7 @@ function SolutionsPageInner() {
   // ── Pool ("Chưa gắn nhóm" & "Tất cả") Filtering & Reorder ────
 
   const poolBaseList =
-    activeFolder === "__unassigned__" ? unassignedSolutions : allSolutions;
+    activeFolder === "__unassigned__" ? unassignedSolutions : listedSolutions;
 
   const isPoolFiltered = Boolean(
     filterFieldId || filterPublished !== "" || searchQuery.trim(),
@@ -1298,7 +1307,8 @@ function SolutionsPageInner() {
 
       const payload = reordered.map((s, i) => ({
         id: s.id,
-        order: i + 1,
+        // Bài đơn vị thành viên đứng trước, không đánh số đè lên
+        order: allSolutions.length - listedSolutions.length + i + 1,
       }));
 
       reorderMutation.mutate(payload, {
@@ -1318,6 +1328,8 @@ function SolutionsPageInner() {
       });
     },
     [
+      allSolutions.length,
+      listedSolutions.length,
       activeFolder,
       displayedPoolSolutions,
       isPoolFiltered,
@@ -1536,7 +1548,7 @@ function SolutionsPageInner() {
               }`}
             >
               <span>Tất cả</span>
-              <span className="opacity-75">({allSolutions.length})</span>
+              <span className="opacity-75">({listedSolutions.length})</span>
             </button>
           </div>
         </div>
@@ -1849,7 +1861,7 @@ function SolutionsPageInner() {
                   ) : (
                     <>
                       <strong className="text-text">
-                        Toàn bộ kho bài viết Giải pháp ({allSolutions.length}):
+                        Toàn bộ kho bài viết Giải pháp ({listedSolutions.length}):
                       </strong>{" "}
                       Tìm nhanh, lọc hoặc gắn bài viết vào các nhóm Cột 2.
                     </>

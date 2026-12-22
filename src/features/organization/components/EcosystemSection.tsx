@@ -7,14 +7,107 @@ import type {
   Control,
   FieldErrors,
 } from "react-hook-form";
-import { useFieldArray, useWatch } from "react-hook-form";
+import { useFieldArray, useFormState, useWatch } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Card, CardContent, CardHeader, CardTitle } from "@heroui/react";
-import { FormInput, FormTextarea, AppButton } from "@/components/ui";
+import {
+  FormInput,
+  FormTextarea,
+  AppButton,
+  DropdownSelect,
+} from "@/components/ui";
 import { useToast } from "@/components/ui";
-import { uploadImage, validateImageFile } from "@/lib/upload";
+import { ImagePickerModal } from "@/components/shared";
+import { getUnitSlug } from "../member-units";
+import { useSolutions } from "@/features/solutions/api";
+import type { Solution } from "@/types/solution";
 import type { OrganizationFormData } from "../schema";
 
+/** 12 trung tâm thành viên, theo đúng slug bài viết Giải pháp trên website */
+const MEMBER_SLUGS = [
+  "trung-tam-ban-do-so",
+  "vien-thiet-ke-so",
+  "trung-tam-giam-sat-so",
+  "trung-tam-du-lieu-sieu-may-tinh-va-dao-tao-ai",
+  "vien-nghien-cuu-cong-nghe-khong-gian-va-duoi-nuoc",
+  "trung-tam-phan-mem-vdcd-soft",
+  "trung-tam-doi-moi-sang-tao-tinh",
+  "trung-tam-chuyen-giao-cong-nghe",
+  "may-bay-viet",
+  "trung-tam-phat-trien-robot-ai",
+  "trung-tam-san-xuat-phim",
+  "trung-tam-nghien-cuu-va-phat-trien-san-pham-rd",
+];
 
+function toMember(solution: Solution, order: number) {
+  return {
+    id: solution.slug,
+    title: solution.title,
+    slug: solution.slug,
+    description: solution.shortDescription ?? "",
+    imageUrl: solution.thumbnail ?? "",
+    websiteUrl: `/solution/${solution.slug}`,
+    order,
+  };
+}
+
+function SortableRow({
+  id,
+  children,
+}: {
+  id: string;
+  children: (handle: React.ReactNode) => React.ReactNode;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : 1,
+      }}
+      className="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/30 p-4 transition-colors focus-within:border-primary/50 focus-within:shadow-sm hover:border-border-strong"
+    >
+      {children(
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          title="Kéo thả để đổi thứ tự"
+          aria-label="Kéo thả để đổi thứ tự"
+          className="h-8 w-8 cursor-grab touch-none select-none rounded-md text-base hover:bg-surface-muted active:cursor-grabbing"
+        >
+          ≡
+        </button>,
+      )}
+    </div>
+  );
+}
 
 interface EcosystemSectionProps {
   register: UseFormRegister<OrganizationFormData>;
@@ -30,7 +123,15 @@ export function EcosystemSection({
   errors,
 }: EcosystemSectionProps) {
   const { toast } = useToast();
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const router = useRouter();
+  const { isDirty } = useFormState({ control });
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
 
   // Carousel slide index in Live Preview (shows 2 cards per view)
   const [carouselIndex, setCarouselIndex] = useState(0);
@@ -39,6 +140,9 @@ export function EcosystemSection({
     fields: memberFields,
     append: appendMember,
     remove: removeMember,
+    move: moveMember,
+    update: updateMember,
+    replace: replaceMembers,
   } = useFieldArray({
     control,
     name: "ecosystemMembersArray",
@@ -56,6 +160,37 @@ export function EcosystemSection({
 
   const totalMembers = watchedMembers?.length || 0;
 
+  const { data: solutionsData } = useSolutions({ limit: 100 });
+  const solutions = solutionsData?.items ?? [];
+  const solutionOptions = solutions.map((s) => ({
+    value: s.slug,
+    label: s.title,
+  }));
+
+  const handleLoadMembers = () => {
+    const found = MEMBER_SLUGS.map((slug) =>
+      solutions.find((s) => s.slug === slug),
+    ).filter((s): s is Solution => Boolean(s));
+    if (found.length === 0) {
+      toast({
+        title: "Không tìm thấy bài Giải pháp nào của các trung tâm",
+        color: "danger",
+      });
+      return;
+    }
+    replaceMembers(found.map((s, i) => toMember(s, i + 1)));
+    toast({
+      title: `Đã gắn ${found.length}/${MEMBER_SLUGS.length} đơn vị từ bài Giải pháp`,
+      description: "Bấm “Lưu thay đổi” để cập nhật lên website.",
+      color: found.length === MEMBER_SLUGS.length ? "success" : "warning",
+    });
+  };
+
+  const handlePickSolution = (index: number, slug: string) => {
+    const solution = solutions.find((s) => s.slug === slug);
+    if (solution) updateMember(index, toMember(solution, index + 1));
+  };
+
   const handleNextSlide = () => {
     if (totalMembers <= 2) return;
     setCarouselIndex((prev) => (prev + 1 >= totalMembers - 1 ? 0 : prev + 1));
@@ -66,50 +201,20 @@ export function EcosystemSection({
     setCarouselIndex((prev) => (prev - 1 < 0 ? totalMembers - 2 : prev - 1));
   };
 
-  const handleUploadMemberImage = async (
-    index: number,
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = memberFields.findIndex((f) => f.id === active.id);
+    const to = memberFields.findIndex((f) => f.id === over.id);
+    if (from !== -1 && to !== -1) moveMember(from, to);
+  };
 
-    const validation = validateImageFile(file);
-    if (validation) {
-      toast({
-        title: "File không hợp lệ",
-        description: validation,
-        color: "danger",
-      });
+  const openArticle = (solutionId: string) => {
+    if (
+      isDirty &&
+      !window.confirm("Có thay đổi chưa lưu, rời trang sẽ mất. Tiếp tục?")
+    )
       return;
-    }
-
-    try {
-      setUploadingIndex(index);
-      const res = await uploadImage(file, "about-us");
-      const safeUrl =
-        res.url?.includes("ik.imagekit.io") && !res.url.includes("?tr=")
-          ? `${res.url}?tr=w-800,q-85,f-auto`
-          : res.url;
-      setValue(`ecosystemMembersArray.${index}.imageUrl`, safeUrl, {
-        shouldDirty: true,
-      });
-      toast({
-        title: "Tải ảnh thành công",
-        description: "Đã cập nhật hình ảnh cho đơn vị thành viên.",
-        color: "success",
-      });
-    } catch (err) {
-      toast({
-        title: "Tải ảnh thất bại",
-        description:
-          err instanceof Error
-            ? err.message
-            : "Vui lòng thử lại hoặc dán trực tiếp liên kết ảnh.",
-        color: "danger",
-      });
-    } finally {
-      setUploadingIndex(null);
-    }
+    router.push(`/organization/units/${solutionId}`);
   };
 
   return (
@@ -128,7 +233,8 @@ export function EcosystemSection({
                 Thông điệp & Năng lực kế thừa từ VDCD Group
               </CardTitle>
               <p className="text-xs text-text-muted">
-                Đoạn văn khái quát hiển thị dưới tiêu đề &ldquo;Sức mạnh từ Hệ sinh thái&rdquo; trên trang Về chúng tôi.
+                Đoạn văn khái quát hiển thị dưới tiêu đề &ldquo;Sức mạnh từ Hệ
+                sinh thái&rdquo; trên trang Về chúng tôi.
               </p>
             </div>
           </div>
@@ -156,167 +262,206 @@ export function EcosystemSection({
               </span>
               <div>
                 <CardTitle className="text-base font-semibold text-text">
-                  Danh sách Đơn vị Thành viên Hệ sinh thái ({memberFields.length})
+                  Danh sách Đơn vị Thành viên Hệ sinh thái (
+                  {memberFields.length})
                 </CardTitle>
                 <p className="text-xs text-text-muted">
-                  Hiển thị dạng thẻ trượt (Carousel) trên trang Về chúng tôi kèm ảnh thực địa, mô tả và liên kết tìm hiểu thêm.
+                  Hiển thị dạng thẻ trượt (Carousel) trên trang Về chúng tôi kèm
+                  ảnh thực địa, mô tả và liên kết tìm hiểu thêm.
                 </p>
               </div>
             </div>
-            <AppButton
-              type="button"
-              color="primary"
-              variant="solid"
-              size="sm"
-              onClick={() =>
-                appendMember({
-                  title: "",
-                  slug: "",
-                  description: "",
-                  imageUrl: "",
-                  websiteUrl: "",
-                  order: memberFields.length + 1,
-                })
-              }
-            >
-              + Thêm đơn vị thành viên
-            </AppButton>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={solutions.length === 0}
+                onClick={handleLoadMembers}
+              >
+                Lấy 12 đơn vị từ bài Giải pháp
+              </AppButton>
+              <AppButton
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  appendMember({
+                    title: "",
+                    slug: "",
+                    description: "",
+                    imageUrl: "",
+                    websiteUrl: "",
+                    order: memberFields.length + 1,
+                  })
+                }
+              >
+                + Thêm đơn vị
+              </AppButton>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6 p-6">
           {memberFields.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-8 text-center">
               <p className="text-sm text-text-muted">
-                Chưa có đơn vị thành viên nào. Bấm &ldquo;+ Thêm đơn vị thành viên&rdquo; ở góc trên bên phải để bắt đầu thêm.
+                Chưa có đơn vị thành viên nào. Bấm &ldquo;+ Thêm đơn vị thành
+                viên&rdquo; ở góc trên bên phải để bắt đầu thêm.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {memberFields.map((field, index) => (
-                <div
-                  key={field.id}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-surface-muted/30 p-5 transition-all focus-within:border-primary/50 focus-within:shadow-sm hover:border-border-strong"
-                >
-                  <div>
-                    {/* Member Top Bar */}
-                    <div className="mb-4 flex items-center justify-between border-b border-border/60 pb-3">
-                      <span className="flex items-center gap-2 text-xs font-bold text-text uppercase">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-xs font-black text-primary">
-                          {(index + 1).toString().padStart(2, "0")}
-                        </span>
-                        Đơn vị #{index + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeMember(index)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10"
-                        title="Xoá đơn vị này"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                          className="h-4 w-4"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={memberFields.map((f) => f.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-3">
+                  {memberFields.map((field, index) => {
+                    const imageUrl = watchedMembers?.[index]?.imageUrl;
+                    const unitSlug = getUnitSlug(
+                      watchedMembers?.[index]?.websiteUrl,
+                    );
+                    const article = solutions.find((s) => s.slug === unitSlug);
+                    return (
+                      <SortableRow key={field.id} id={field.id}>
+                        {(dragHandle) => (
+                          <>
+                            <div className="flex min-w-[32px] flex-col items-center gap-1 pt-1 text-sm font-bold text-text-muted">
+                              <span>
+                                {(index + 1).toString().padStart(2, "0")}
+                              </span>
+                              {dragHandle}
+                            </div>
 
-                    <div className="space-y-4">
-                      <FormInput
-                        label="Tên đơn vị thành viên"
-                        isRequired
-                        placeholder="VD: Trung tâm Bản đồ số"
-                        errorMessage={
-                          errors.ecosystemMembersArray?.[index]?.title?.message
-                        }
-                        {...register(`ecosystemMembersArray.${index}.title`)}
-                      />
-
-                      <FormTextarea
-                        label="Mô tả chức năng & năng lực"
-                        rows={2}
-                        placeholder="Mô tả dịch vụ và giải pháp..."
-                        errorMessage={
-                          errors.ecosystemMembersArray?.[index]?.description
-                            ?.message
-                        }
-                        {...register(
-                          `ecosystemMembersArray.${index}.description`
-                        )}
-                      />
-
-                      <FormInput
-                        label="Liên kết Tìm hiểu thêm"
-                        placeholder="https://... hoặc /solution/uav"
-                        {...register(
-                          `ecosystemMembersArray.${index}.websiteUrl`
-                        )}
-                      />
-
-                      {/* Image Upload / URL */}
-                      <div>
-                        <FormInput
-                          label="Hình ảnh thực tế / phối cảnh (URL)"
-                          placeholder="https://... hoặc bấm tải ảnh bên dưới"
-                          {...register(
-                            `ecosystemMembersArray.${index}.imageUrl`
-                          )}
-                        />
-
-                        <div className="mt-2 flex items-center justify-between">
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text shadow-sm transition-colors hover:bg-surface-muted">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="h-3.5 w-3.5 text-text-muted"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
-                                clipRule="evenodd"
+                            <div className="w-28 shrink-0 space-y-2">
+                              <div
+                                className="aspect-[4/3] rounded-lg border border-border bg-surface-muted bg-cover bg-center"
+                                style={
+                                  imageUrl
+                                    ? { backgroundImage: `url("${imageUrl}")` }
+                                    : undefined
+                                }
                               />
-                            </svg>
-                            <span>
-                              {uploadingIndex === index
-                                ? "Đang tải ảnh..."
-                                : "📁 Tải ảnh mới lên"}
-                            </span>
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/png,image/webp"
-                              className="hidden"
-                              disabled={uploadingIndex === index}
-                              onChange={(e) =>
-                                handleUploadMemberImage(index, e)
-                              }
-                            />
-                          </label>
+                              <button
+                                type="button"
+                                onClick={() => setPickerIndex(index)}
+                                className="block w-full cursor-pointer rounded-lg border border-border bg-surface px-2 py-1.5 text-center text-xs font-medium text-text hover:bg-surface-muted"
+                              >
+                                Đổi ảnh
+                              </button>
+                              {article && (
+                                <button
+                                  type="button"
+                                  onClick={() => openArticle(article.id)}
+                                  className="block w-full cursor-pointer rounded-lg border border-primary/40 bg-surface px-2 py-1.5 text-center text-xs font-semibold text-primary hover:bg-primary/10"
+                                >
+                                  Sửa bài chi tiết
+                                </button>
+                              )}
+                            </div>
 
-                          {watchedMembers?.[index]?.imageUrl && (
-                            <a
-                              href={watchedMembers[index].imageUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs font-medium text-primary hover:underline"
+                            <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-12">
+                              <div className="md:col-span-12">
+                                <p className="mb-1 text-xs font-medium text-text">
+                                  Lấy nội dung từ bài Giải pháp
+                                </p>
+                                <DropdownSelect
+                                  value={article?.slug ?? ""}
+                                  onChange={(slug) =>
+                                    handlePickSolution(index, slug)
+                                  }
+                                  options={solutionOptions}
+                                  placeholder="Chọn bài viết..."
+                                />
+                              </div>
+                              <div className="md:col-span-5">
+                                <FormInput
+                                  label="Tên đơn vị thành viên"
+                                  isRequired
+                                  placeholder="VD: Trung tâm Bản đồ số"
+                                  errorMessage={
+                                    errors.ecosystemMembersArray?.[index]?.title
+                                      ?.message
+                                  }
+                                  {...register(
+                                    `ecosystemMembersArray.${index}.title`,
+                                  )}
+                                />
+                              </div>
+                              <div className="md:col-span-7">
+                                <FormTextarea
+                                  label="Mô tả"
+                                  rows={2}
+                                  placeholder="Mô tả dịch vụ và giải pháp..."
+                                  errorMessage={
+                                    errors.ecosystemMembersArray?.[index]
+                                      ?.description?.message
+                                  }
+                                  {...register(
+                                    `ecosystemMembersArray.${index}.description`,
+                                  )}
+                                />
+                              </div>
+                              <div className="md:col-span-5">
+                                <FormInput
+                                  label="Liên kết Tìm hiểu thêm"
+                                  placeholder="/solution/trung-tam-ban-do-so"
+                                  {...register(
+                                    `ecosystemMembersArray.${index}.websiteUrl`,
+                                  )}
+                                />
+                              </div>
+                              <div className="md:col-span-7">
+                                <FormInput
+                                  label="Hình ảnh (URL)"
+                                  placeholder="https://..."
+                                  {...register(
+                                    `ecosystemMembersArray.${index}.imageUrl`,
+                                  )}
+                                />
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => removeMember(index)}
+                              className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10"
+                              title="Xoá đơn vị này"
+                              aria-label="Xoá đơn vị này"
                             >
-                              Xem ảnh ↗
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                              ✕
+                            </button>
+                          </>
+                        )}
+                      </SortableRow>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+              </SortableContext>
+            </DndContext>
           )}
+
+          <ImagePickerModal
+            isOpen={pickerIndex !== null}
+            onClose={() => setPickerIndex(null)}
+            onSelect={(image) => {
+              if (pickerIndex !== null) {
+                setValue(
+                  `ecosystemMembersArray.${pickerIndex}.imageUrl`,
+                  image.url,
+                  { shouldDirty: true },
+                );
+              }
+              setPickerIndex(null);
+            }}
+            defaultFolder="/vdcd/about-us"
+            uploadFolder="about-us"
+            title="Chọn ảnh đơn vị thành viên"
+          />
 
           {/* ════════════════════════════════════════════════════════════════════
               KHỐI 3: LIVE PREVIEW CHUẨN 100% GIAO DIỆN FRONTEND (NHƯ ẢNH GỬI)
@@ -440,7 +585,8 @@ export function EcosystemSection({
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-dashed border-border py-12 text-center text-sm text-text-muted">
-                    Bấm &ldquo;⚡ Nạp chuẩn 12 đơn vị & thông điệp&rdquo; ở trên để xem preview ngay.
+                    Bấm &ldquo;Lấy 12 đơn vị từ bài Giải pháp&rdquo; ở trên để
+                    xem preview ngay.
                   </div>
                 )}
 
@@ -449,8 +595,8 @@ export function EcosystemSection({
                   <div className="mt-6 flex items-center justify-between">
                     <div className="text-xs font-medium text-text-muted">
                       Đang hiển thị #{carouselIndex + 1} - #
-                      {((carouselIndex + 1) % totalMembers) + 1} / {totalMembers}{" "}
-                      đơn vị thành viên
+                      {((carouselIndex + 1) % totalMembers) + 1} /{" "}
+                      {totalMembers} đơn vị thành viên
                     </div>
 
                     <div className="flex items-center gap-2">

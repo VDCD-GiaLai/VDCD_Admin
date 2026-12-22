@@ -28,6 +28,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   "admin-users": "Quản lý Admin",
   profile: "Hồ sơ cá nhân",
   new: "Tạo mới",
+  units: "Đơn vị thành viên",
 };
 
 /**
