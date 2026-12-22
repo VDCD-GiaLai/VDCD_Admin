@@ -1,5 +1,7 @@
 "use client";
 
+import { isVideoUrl } from "@/lib/media";
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useMemo } from "react";
 import {
   Modal,
@@ -121,7 +123,7 @@ export function MediaRenameModal({
   };
 
   const isDoc =
-    image.fileType === "non-image" ||
+    (image.fileType === "non-image" && !isVideoUrl(image.url)) ||
     Boolean(image.name.match(/\.(pdf|docx?|xlsx?|pptx?|zip|rar|txt)$/i));
 
   return (
@@ -157,7 +159,7 @@ export function MediaRenameModal({
                   </span>
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
+                  <MediaImg
                     src={image.thumbnail || image.url}
                     alt={image.name}
                     className="h-full w-full object-cover"

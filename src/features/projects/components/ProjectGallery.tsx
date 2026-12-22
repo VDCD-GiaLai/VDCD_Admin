@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState, useCallback } from "react";
 import {
   DndContext,
@@ -28,7 +29,7 @@ import {
   useUpdateProjectImage,
 } from "@/features/projects/api";
 import type { ProjectImage } from "@/types/project";
-import { validateImageFile } from "@/lib/upload";
+import { validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 
 // ─── Sortable Item Component ─────────────────────────────────
 
@@ -151,7 +152,7 @@ function SortableImageItem({
       {/* Image Preview */}
       <div className="relative overflow-hidden bg-surface-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <MediaImg
           src={image.url}
           alt={image.caption ?? "Project image"}
           className={`w-full object-cover transition-transform group-hover:scale-102 ${
@@ -248,7 +249,7 @@ export function ProjectGallery({
 
     const validFiles: File[] = [];
     for (const file of files) {
-      const error = validateImageFile(file);
+      const error = validateMediaFile(file);
       if (error) {
         toast({
           title: `File ${file.name} không hợp lệ`,
@@ -448,7 +449,7 @@ export function ProjectGallery({
           </AppButton>
           <input
             type="file"
-            accept="image/*"
+            accept={MEDIA_ACCEPT}
             multiple
             className="absolute inset-0 cursor-pointer opacity-0"
             onChange={handleFileChange}
@@ -503,7 +504,7 @@ export function ProjectGallery({
             cột) hoặc <b>Lớn</b> (2 cột) để định dạng bài đọc.
           </span>
           <span>
-            {images.length}/20 ảnh · Định dạng JPG, PNG, WebP (tối đa 10MB/ảnh)
+            {images.length}/20 ảnh · Định dạng JPG, PNG, WebP (tối đa 10MB/ảnh), clip tối đa 200MB
           </span>
         </div>
       </CardContent>

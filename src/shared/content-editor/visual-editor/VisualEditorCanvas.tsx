@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback, useEffect, useRef, useMemo, Fragment } from "react";
 import {
   DndContext,
@@ -913,7 +914,7 @@ export function VisualEditorCanvas({
         >
           <div className="flex items-center gap-3 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <MediaImg
               src={activeHeroUrl}
               alt={title || "Hero"}
               className="h-10 w-16 object-cover rounded shadow-xs shrink-0"
@@ -969,7 +970,7 @@ export function VisualEditorCanvas({
         {activeHeroUrl ? (
           <div className="blog-preview-hero-image-wrapper relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <MediaImg
               src={activeHeroUrl}
               alt={title || "Hero"}
               className="blog-preview-hero-image"

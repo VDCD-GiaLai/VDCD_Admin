@@ -1,5 +1,6 @@
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useRef, useCallback, useState } from "react";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import { useSlideDetailBlogUpload } from "../../../context/SlideDetailBlogUploadContext";
 import { useSanitizedPaste } from "../../../hooks/useSanitizedPaste";
@@ -54,7 +55,7 @@ export function ImageBlockRenderer({
       const file = e.target.files?.[0];
       if (!file) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -101,7 +102,7 @@ export function ImageBlockRenderer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept={MEDIA_ACCEPT}
             className="hidden"
             onChange={handleFileChange}
           />
@@ -195,6 +196,7 @@ export function ImageBlockRenderer({
 
         {editable && showGallery && (
           <ImagePickerModal
+            allowVideo
             isOpen={showGallery}
             onClose={() => setShowGallery(false)}
             onSelect={(image: ImagePickerResult) => {
@@ -229,7 +231,7 @@ export function ImageBlockRenderer({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={MEDIA_ACCEPT}
           className="hidden"
           onChange={handleFileChange}
         />
@@ -237,7 +239,7 @@ export function ImageBlockRenderer({
 
       <div className="relative overflow-hidden rounded-lg">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <MediaImg
           src={block.url}
           alt={block.alt || "Hình ảnh minh hoạ"}
           className="w-full rounded-lg object-cover"
@@ -331,6 +333,7 @@ export function ImageBlockRenderer({
 
       {editable && showGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showGallery}
           onClose={() => setShowGallery(false)}
           onSelect={(image: ImagePickerResult) => {

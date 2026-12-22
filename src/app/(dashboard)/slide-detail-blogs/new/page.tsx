@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState, useEffect, useMemo, useRef, useTransition, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, Controller, useWatch, type FieldErrors } from "react-hook-form";
@@ -28,7 +29,7 @@ import { BlogPreviewContainer } from "@/features/slide-detail-blogs/components/B
 import { VisualEditorCanvas } from "@/features/slide-detail-blogs/components/VisualEditor";
 import { BlogExportModal } from "@/features/slide-detail-blogs/components/ExportModal";
 import { useHtmlShortcuts } from "@/features/slide-detail-blogs/hooks/useHtmlShortcuts";
-import { uploadImage, validateImageFile, slugifyVietnamese, deleteUploadedImage, type UploadResult } from "@/lib/upload";
+import { uploadImage, slugifyVietnamese, deleteUploadedImage, type UploadResult, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 import { ApiError } from "@/lib/api-client";
 import { ImagePickerModal, type ImagePickerResult, SidebarConfigPanel } from "@/components/shared";
 import { SlideDetailBlogUploadProvider } from "@/features/slide-detail-blogs/context/SlideDetailBlogUploadContext";
@@ -215,7 +216,7 @@ function NewSlideDetailBlogContent() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validationError = validateImageFile(file);
+    const validationError = validateMediaFile(file);
     if (validationError) {
       toast({
         title: "File không hợp lệ",
@@ -225,7 +226,7 @@ function NewSlideDetailBlogContent() {
       return;
     }
 
-    setHeroPreviewUrl(URL.createObjectURL(file));
+    setHeroPreviewUrl(URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : ""));
     setHeroMode("upload");
     setFailedHeroUrl(null);
     setUploadingHero(true);
@@ -786,7 +787,7 @@ function NewSlideDetailBlogContent() {
                 <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-muted/50 p-3">
                   <div className="h-14 w-24 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <MediaImg
                       src={selectedSlide.imageUrl}
                       alt={selectedSlide.title}
                       className="h-full w-full object-cover"
@@ -965,7 +966,7 @@ function NewSlideDetailBlogContent() {
                 <div className="overflow-hidden rounded-lg border border-border bg-surface-muted">
                   {currentPreview && !isHeroLoadError ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
+                    <MediaImg
                       src={currentPreview}
                       alt="Hero Preview"
                       className="h-44 w-full object-cover transition-opacity duration-200"
@@ -1063,7 +1064,7 @@ function NewSlideDetailBlogContent() {
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          accept={MEDIA_ACCEPT}
                           className="hidden"
                           onChange={handleHeroFileChange}
                           disabled={uploadingHero}
@@ -1102,7 +1103,7 @@ function NewSlideDetailBlogContent() {
                         Chọn từ thư viện
                       </button>
                       <span className="text-xs text-text-muted">
-                        JPG, PNG, WebP • Tối đa 10MB • Lưu vào /vdcd/slides/{currentSubfolder}
+                        JPG, PNG, WebP • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM) • Lưu vào /vdcd/slides/{currentSubfolder}
                       </span>
                     </div>
                     {watchedHeroUrl && (
@@ -1147,6 +1148,7 @@ function NewSlideDetailBlogContent() {
                   </div>
                 )}
                 <ImagePickerModal
+                  allowVideo
                   isOpen={showGallery}
                   onClose={() => setShowGallery(false)}
                   onSelect={handleGallerySelect}

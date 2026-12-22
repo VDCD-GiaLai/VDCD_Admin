@@ -1,5 +1,7 @@
 "use client";
 
+import { isVideoUrl } from "@/lib/media";
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useEffect, useRef } from "react";
 import { AppButton, Spinner } from "@/components/ui";
 import type { GalleryFile } from "@/hooks/useGallery";
@@ -168,7 +170,7 @@ export function MediaGrid({
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {images.map((img) => {
           const isDoc =
-            img.fileType === "non-image" ||
+            (img.fileType === "non-image" && !isVideoUrl(img.url)) ||
             Boolean(img.name.match(/\.(pdf|docx?|xlsx?|pptx?|zip|rar|txt)$/i));
           const fileExt = img.name.split(".").pop()?.toUpperCase() || "";
 
@@ -186,7 +188,7 @@ export function MediaGrid({
                   <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center transition-transform duration-300 group-hover:scale-105">
                     {img.thumbnail && img.thumbnail.includes("ik-thumbnail.jpg") ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
+                      <MediaImg
                         src={img.thumbnail}
                         alt={img.name}
                         loading="lazy"
@@ -218,7 +220,7 @@ export function MediaGrid({
                   </div>
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
+                  <MediaImg
                     src={img.thumbnail || img.url}
                     alt={img.name}
                     loading="lazy"

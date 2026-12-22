@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState } from "react";
 import { BlogContentRenderer } from "./BlogContentRenderer";
 import type { SlideDetailBlogContent } from "@/types/slide-detail-blog";
@@ -213,7 +214,7 @@ export function BlogPreviewContainer({
                 <div>
                   <div className="blog-preview-hero-image-wrapper">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <MediaImg
                       src={heroImageUrl!}
                       alt={title || "Hero image"}
                       className="blog-preview-hero-image"

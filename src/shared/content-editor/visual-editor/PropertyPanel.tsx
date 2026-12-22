@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { validateImageFile, type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { ApiError } from "@/lib/api-client";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import { useDocumentUpload } from "../media/DocumentUploadContext";
@@ -356,7 +356,7 @@ export function PropertyPanel({
       const file = e.target.files?.[0];
       if (!file || !block || block.type !== "image" || !onBlockChange) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -391,7 +391,7 @@ export function PropertyPanel({
       const file = e.target.files?.[0];
       if (!file || !block || block.type !== "image" || !onBlockChange) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -1711,7 +1711,7 @@ export function PropertyPanel({
                   <input
                     ref={imageFileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    accept={MEDIA_ACCEPT}
                     className="hidden"
                     onChange={handleBlockImageFileUpload}
                   />
@@ -1779,7 +1779,7 @@ export function PropertyPanel({
                     <input
                       ref={secondaryImageFileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      accept={MEDIA_ACCEPT}
                       className="hidden"
                       onChange={handleBlockSecondaryImageFileUpload}
                     />
@@ -3192,6 +3192,7 @@ export function PropertyPanel({
 
       {showImageBlockGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showImageBlockGallery}
           onClose={() => setShowImageBlockGallery(false)}
           onSelect={(image: ImagePickerResult) => {
@@ -3217,6 +3218,7 @@ export function PropertyPanel({
 
       {showSecondaryImageBlockGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showSecondaryImageBlockGallery}
           onClose={() => setShowSecondaryImageBlockGallery(false)}
           onSelect={(image: ImagePickerResult) => {

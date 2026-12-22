@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback, useEffect, useRef, useMemo, Fragment } from "react";
 import {
   DndContext,
@@ -21,7 +22,7 @@ import { InsertZone } from "./InsertZone";
 import { PropertyPanel } from "./PropertyPanel";
 import { useEditorHistory } from "./useEditorHistory";
 import { BlockPicker } from "../BlockEditor/BlockPicker";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { ApiError } from "@/lib/api-client";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import { useSlideDetailBlogUpload } from "../../context/SlideDetailBlogUploadContext";
@@ -696,7 +697,7 @@ export function VisualEditorCanvas({
       const file = e.target.files?.[0];
       if (!file || !onHeroImageChange) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -790,7 +791,7 @@ export function VisualEditorCanvas({
       <input
         ref={heroFileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={MEDIA_ACCEPT}
         className="hidden"
         onChange={handleHeroFileUpload}
       />
@@ -798,7 +799,7 @@ export function VisualEditorCanvas({
       {heroImageUrl ? (
         <div className="blog-preview-hero-image-wrapper relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <MediaImg
             src={heroImageUrl}
             alt={title || "Hero"}
             className="blog-preview-hero-image"
@@ -1024,6 +1025,7 @@ export function VisualEditorCanvas({
 
       {showHeroGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showHeroGallery}
           onClose={() => setShowHeroGallery(false)}
           onSelect={(image: ImagePickerResult) => {

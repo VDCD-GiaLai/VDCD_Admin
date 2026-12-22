@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { ApiError } from "@/lib/api-client";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import { useSlideDetailBlogUpload } from "../../context/SlideDetailBlogUploadContext";
@@ -295,7 +295,7 @@ export function PropertyPanel({
       const file = e.target.files?.[0];
       if (!file || !block || block.type !== "image" || !onBlockChange) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -330,7 +330,7 @@ export function PropertyPanel({
       const file = e.target.files?.[0];
       if (!file || !onHeroImageChange) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -721,7 +721,7 @@ export function PropertyPanel({
             <input
               ref={heroFileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={MEDIA_ACCEPT}
               className="hidden"
               onChange={handleHeroImageFileUpload}
             />
@@ -971,7 +971,7 @@ export function PropertyPanel({
               <input
                 ref={imageFileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={MEDIA_ACCEPT}
                 className="hidden"
                 onChange={handleBlockImageFileUpload}
               />
@@ -2327,6 +2327,7 @@ export function PropertyPanel({
 
       {showHeroGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showHeroGallery}
           onClose={() => setShowHeroGallery(false)}
           onSelect={(image: ImagePickerResult) => {
@@ -2346,6 +2347,7 @@ export function PropertyPanel({
 
       {showImageBlockGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showImageBlockGallery}
           onClose={() => setShowImageBlockGallery(false)}
           onSelect={(image: ImagePickerResult) => {

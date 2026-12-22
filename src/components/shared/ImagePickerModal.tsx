@@ -1,5 +1,7 @@
 "use client";
 
+import { isVideoUrl } from "@/lib/media";
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import {
   Modal,
@@ -13,13 +15,7 @@ import {
   useGalleryImagesInfinite,
   type GalleryFile,
 } from "@/hooks/useGallery";
-import {
-  uploadImage,
-  validateImageFile,
-  type UploadResult,
-  type UploadFolder,
-  type UploadImageOptions,
-} from "@/lib/upload";
+import { uploadImage, validateImageFile, type UploadResult, type UploadFolder, type UploadImageOptions, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 
 // ─── Types ───────────────────────────────────────────────────
 
@@ -32,6 +28,8 @@ export interface ImagePickerResult {
 }
 
 export interface ImagePickerModalProps {
+  /** Cho phép chọn và tải lên clip (mặc định chỉ ảnh) */
+  allowVideo?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onSelect: (image: ImagePickerResult) => void;
@@ -115,6 +113,7 @@ export function ImagePickerModal({
   uploadFolder = "image",
   uploadOptions,
   title = "Chọn ảnh",
+  allowVideo = false,
 }: ImagePickerModalProps) {
   const { toast } = useToast();
 
@@ -187,10 +186,10 @@ export function ImagePickerModal({
   });
 
   // Flatten pages into a single array
-  const images = useMemo(
-    () => infiniteData?.pages.flatMap((p) => p) ?? [],
-    [infiniteData],
-  );
+  const images = useMemo(() => {
+    const all = infiniteData?.pages.flatMap((p) => p) ?? [];
+    return allowVideo ? all : all.filter((f) => !isVideoUrl(f.url));
+  }, [infiniteData, allowVideo]);
 
 
   // ─── Infinite scroll observer ──────────────────────────────
@@ -245,7 +244,9 @@ export function ImagePickerModal({
 
   const processUpload = useCallback(
     async (file: File) => {
-      const validationError = validateImageFile(file);
+      const validationError = allowVideo
+        ? validateMediaFile(file)
+        : validateImageFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -255,7 +256,9 @@ export function ImagePickerModal({
         return;
       }
 
-      const objectUrl = URL.createObjectURL(file);
+      // Đuôi giả sau "#" để MediaImg nhận ra clip trong blob URL
+      const objectUrl =
+        URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : "");
       setUploadPreview(objectUrl);
       setUploading(true);
 
@@ -287,7 +290,7 @@ export function ImagePickerModal({
         setUploading(false);
       }
     },
-    [uploadFolder, uploadOptions, toast, onSelect, onClose],
+    [uploadFolder, uploadOptions, toast, onSelect, onClose, allowVideo],
   );
 
   const handleFileSelect = useCallback(
@@ -633,7 +636,7 @@ export function ImagePickerModal({
                             {/* Image */}
                             <div className="aspect-square bg-surface-muted">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
+                              <MediaImg
                                 src={img.thumbnail || img.url}
                                 alt={img.name}
                                 className="h-full w-full object-cover transition-transform group-hover:scale-105"
@@ -725,7 +728,7 @@ export function ImagePickerModal({
                     {uploadPreview && (
                       <div className="mt-2 overflow-hidden rounded-lg border border-border">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <MediaImg
                           src={uploadPreview}
                           alt="Preview"
                           className="h-32 w-auto object-contain"
@@ -765,12 +768,13 @@ export function ImagePickerModal({
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      accept={allowVideo ? MEDIA_ACCEPT : "image/jpeg,image/png,image/webp,image/gif"}
                       className="hidden"
                       onChange={handleFileSelect}
                     />
                     <p className="mt-4 text-[11px] text-text-muted">
                       JPG, PNG, WebP, GIF • Tối đa 10MB
+                      {allowVideo && " • Clip MP4, MOV, WebM tối đa 200MB (tự nén WebM)"}
                     </p>
                   </>
                 )}
@@ -786,7 +790,7 @@ export function ImagePickerModal({
               <div className="mr-auto flex items-center gap-3">
                 <div className="h-10 w-10 overflow-hidden rounded border border-border">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <MediaImg
                     src={selectedImage.thumbnail || selectedImage.url}
                     alt={selectedImage.name}
                     className="h-full w-full object-cover"
