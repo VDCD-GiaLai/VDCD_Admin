@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useForm } from "react-hook-form";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppButton, useToast, Spinner } from "@/components/ui";
 import { FloatingSaveBar } from "@/components/shared";
@@ -47,7 +48,8 @@ export default function OrganizationPage() {
   const { data: org, isLoading } = useOrganization();
   const updateMutation = useUpdateOrganization();
 
-  const [activeTab, setActiveTab] = useState<TabKey>("general");
+  const initialTab = useSearchParams().get("tab") === "ecosystem" ? "ecosystem" : "general";
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const bottomBarRef = useRef<HTMLDivElement>(null);
   /** Track the last-known updatedAt to avoid resetting form on background refetches */
   const lastPopulatedAtRef = useRef<string | null>(null);
@@ -345,7 +347,7 @@ export default function OrganizationPage() {
         description: item.description || "",
         imageUrl: item.imageUrl || "",
         websiteUrl: item.websiteUrl || "",
-        order: item.order ?? idx + 1,
+        order: idx + 1,
       })
     );
 
@@ -383,6 +385,8 @@ export default function OrganizationPage() {
 
     const payload: Partial<Organization> = {
       ...cleanRest,
+      // Backend từ chối email rỗng (@IsEmail), làm hỏng cả lần lưu
+      email: data.email || undefined,
       stats,
       socialLinks,
       developmentOrientations,

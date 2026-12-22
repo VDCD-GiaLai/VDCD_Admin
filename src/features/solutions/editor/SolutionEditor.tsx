@@ -60,6 +60,10 @@ import type { Solution } from "@/types/solution";
 type EditorTab = "info" | "blocks" | "reader" | "visual";
 
 export interface SolutionEditorProps {
+  /** Trang quay về khi bấm Quay lại / Huỷ / sau khi xoá (mặc định: trang trước) */
+  exitHref?: string;
+  /** Tiêu đề thay cho "Sửa giải pháp: ..." */
+  heading?: string;
   mode: "create" | "edit";
   solution?: Solution;
   /** Auto-attach newly created solution as a Column 3 child of this Mega Menu group */
@@ -103,8 +107,11 @@ export function SolutionEditor({
   solution,
   assignGroupId,
   assignOverviewGroupId,
+  exitHref,
+  heading,
 }: SolutionEditorProps) {
   const router = useRouter();
+  const goBack = () => (exitHref ? router.push(exitHref) : router.back());
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const createMutation = useCreateSolution();
@@ -928,7 +935,7 @@ export function SolutionEditor({
     deleteMutation.mutate(solution.id, {
       onSuccess: () => {
         toast({ title: "Đã xoá giải pháp thành công", color: "success" });
-        router.push("/solutions");
+        router.push(exitHref ?? "/solutions");
       },
       onError: (error) => {
         toast({
@@ -948,7 +955,7 @@ export function SolutionEditor({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-text">
-                {mode === "create" ? "Thêm giải pháp mới" : `Sửa giải pháp: ${solution?.title || ""}`}
+                {heading ?? (mode === "create" ? "Thêm giải pháp mới" : `Sửa giải pháp: ${solution?.title || ""}`)}
               </h1>
               {mode === "edit" && solution && (
                 <span
@@ -988,7 +995,7 @@ export function SolutionEditor({
                 </AppButton>
               )
             )}
-            <AppButton variant="ghost" onClick={() => router.back()}>
+            <AppButton variant="ghost" onClick={goBack}>
               ← Quay lại
             </AppButton>
           </div>
@@ -1477,7 +1484,7 @@ export function SolutionEditor({
                 {isDirty && (
                   <p className="text-xs text-warning">Có thay đổi chưa lưu</p>
                 )}
-                <AppButton variant="ghost" type="button" onClick={() => router.back()}>
+                <AppButton variant="ghost" type="button" onClick={goBack}>
                   Huỷ
                 </AppButton>
                 {mode === "create" ? (
@@ -1617,7 +1624,7 @@ export function SolutionEditor({
               {isDirty && (
                 <p className="text-xs text-warning">Có thay đổi chưa lưu</p>
               )}
-              <AppButton variant="ghost" type="button" onClick={() => router.back()}>
+              <AppButton variant="ghost" type="button" onClick={goBack}>
                 Huỷ
               </AppButton>
               {mode === "create" ? (
