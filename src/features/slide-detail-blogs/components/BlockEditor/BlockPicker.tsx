@@ -36,8 +36,8 @@ const BLOCK_OPTIONS: BlockOption[] = [
   },
   {
     type: "image",
-    title: "Hình ảnh (Image)",
-    description: "Ảnh minh hoạ, tải lên ImageKit hoặc dán URL",
+    title: "Hình ảnh / Clip",
+    description: "Ảnh hoặc clip minh hoạ, tải lên ImageKit hoặc dán URL",
     icon: (
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="h-4.5 w-4.5">

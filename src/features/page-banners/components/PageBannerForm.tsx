@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -21,11 +22,7 @@ import {
   DEFAULT_CAREERS_SLIDES,
   extractBannerSlides,
 } from "@/features/page-banners/utils/banner-slides";
-import {
-  uploadImage,
-  validateImageFile,
-  type UploadResult,
-} from "@/lib/upload";
+import { uploadImage, type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import type { PageBanner } from "@/types/page-banner";
 import {
@@ -158,7 +155,7 @@ export function PageBannerForm({ initialData }: PageBannerFormProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validationError = validateImageFile(file);
+    const validationError = validateMediaFile(file);
     if (validationError) {
       toast({
         title: "File không hợp lệ",
@@ -442,7 +439,7 @@ export function PageBannerForm({ initialData }: PageBannerFormProps) {
                     <div className="mb-3 flex h-40 w-full max-w-lg items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-muted">
                       {currentImageUrl ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
+                        <MediaImg
                           src={currentImageUrl}
                           alt={`Banner preview ${index + 1}`}
                           className="h-full w-full object-cover"
@@ -468,7 +465,7 @@ export function PageBannerForm({ initialData }: PageBannerFormProps) {
                         {isUploadingThis ? "Đang tải lên..." : "Chọn ảnh"}
                         <input
                           type="file"
-                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          accept={MEDIA_ACCEPT}
                           className="hidden"
                           onChange={(e) => handleFileChange(index, e)}
                           disabled={uploadingIndex !== null}
@@ -496,7 +493,7 @@ export function PageBannerForm({ initialData }: PageBannerFormProps) {
                       </button>
 
                       <span className="text-xs text-text-muted">
-                        JPG, PNG, WebP • Tối đa 10MB
+                        JPG, PNG, WebP • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM)
                       </span>
                     </div>
 
@@ -525,6 +522,7 @@ export function PageBannerForm({ initialData }: PageBannerFormProps) {
         )}
 
         <ImagePickerModal
+          allowVideo
           isOpen={gallerySlideIndex !== null}
           onClose={() => setGallerySlideIndex(null)}
           onSelect={handleGallerySelect}

@@ -1,13 +1,9 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useRef, useCallback } from "react";
 import { AppButton, Spinner, useToast } from "@/components/ui";
-import {
-  uploadImage,
-  validateImageFile,
-  type UploadResult,
-  type UploadFolder,
-} from "@/lib/upload";
+import { uploadImage, type UploadResult, type UploadFolder, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 
 const UPLOAD_FOLDER_OPTIONS: { label: string; value: UploadFolder }[] = [
   { label: "Hình ảnh chung (/vdcd/images)", value: "image" },
@@ -53,13 +49,13 @@ export function MediaUploadDrawer({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const handleFile = (file: File) => {
-    const error = validateImageFile(file);
+    const error = validateMediaFile(file);
     if (error) {
       toast({ title: "Tệp không hợp lệ", description: error, color: "danger" });
       return;
     }
     setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    setPreviewUrl(URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : ""));
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -78,7 +74,7 @@ export function MediaUploadDrawer({
       const result = await uploadImage(selectedFile, selectedFolder);
       toast({
         title: "Tải lên thành công",
-        description: `Đã lưu ảnh "${result.name}"`,
+        description: `Đã lưu "${result.name}"`,
         color: "success",
       });
       setSelectedFile(null);
@@ -129,7 +125,7 @@ export function MediaUploadDrawer({
                 Tải ảnh mới lên hệ thống
               </h3>
               <p className="text-xs text-text-muted">
-                Hỗ trợ định dạng JPG, PNG, WebP, GIF (tối đa 10MB)
+                Hỗ trợ định dạng JPG, PNG, WebP, GIF (tối đa 10MB) và clip MP4, MOV, WebM (tối đa 200MB)
               </p>
             </div>
           </div>
@@ -184,7 +180,7 @@ export function MediaUploadDrawer({
             <div className="flex flex-col items-center gap-3">
               <div className="relative max-h-48 overflow-hidden rounded-lg border border-border">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <MediaImg
                   src={previewUrl}
                   alt="Preview"
                   className="max-h-48 w-auto object-contain"
@@ -245,12 +241,12 @@ export function MediaUploadDrawer({
                 Kéo thả file ảnh vào đây, hoặc click để chọn file
               </p>
               <p className="mt-1 text-[11px] text-text-muted">
-                JPG, PNG, WebP, GIF • Tối đa 10MB
+                JPG, PNG, WebP, GIF • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM)
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={MEDIA_ACCEPT}
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];

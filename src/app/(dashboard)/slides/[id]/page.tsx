@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,7 +12,7 @@ import { useSlide, useUpdateSlide } from "@/features/slides/api";
 import { SlideCtaLinkInput } from "@/features/slides/components";
 import { useSlideDetailBlogBySlide } from "@/features/slide-detail-blogs/api";
 import { slideSchema, type SlideFormData } from "@/features/slides/schema";
-import { uploadImage, validateImageFile, type UploadResult } from "@/lib/upload";
+import { uploadImage, type UploadResult, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 
 /**
@@ -81,13 +82,13 @@ export default function EditSlidePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validationError = validateImageFile(file);
+    const validationError = validateMediaFile(file);
     if (validationError) {
       toast({ title: "File không hợp lệ", description: validationError, color: "danger" });
       return;
     }
 
-    setUploadedPreviewUrl(URL.createObjectURL(file));
+    setUploadedPreviewUrl(URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : ""));
     setUserSelectedMode("upload");
     setImageLoadError(false);
     setUploading(true);
@@ -183,7 +184,7 @@ export default function EditSlidePage() {
             <div className="overflow-hidden rounded-lg border border-border bg-surface-muted">
               {previewUrl && !imageLoadError ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img
+                <MediaImg
                   src={previewUrl}
                   alt="Slide preview"
                   className="h-48 md:h-56 w-full object-cover transition-opacity duration-200"
@@ -215,7 +216,7 @@ export default function EditSlidePage() {
                       <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
                     </svg>
                     {uploading ? "Đang tải lên..." : "Thay đổi ảnh"}
-                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={handleFileChange} disabled={uploading} />
+                    <input type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={handleFileChange} disabled={uploading} />
                   </label>
                   <button
                     type="button"
@@ -227,7 +228,7 @@ export default function EditSlidePage() {
                     </svg>
                     Chọn từ thư viện
                   </button>
-                  <span className="text-xs text-text-muted">JPG, PNG, WebP, GIF • Tối đa 10MB • Khuyến nghị 1920×800px</span>
+                  <span className="text-xs text-text-muted">JPG, PNG, WebP, GIF • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM) • Khuyến nghị 1920×800px</span>
                 </div>
                 {watchedImageUrl && (
                   <p className="truncate text-xs text-text-muted">
@@ -261,6 +262,7 @@ export default function EditSlidePage() {
             <input type="hidden" {...register("imageUrl")} />
             <input type="hidden" {...register("imageFileId")} />
             <ImagePickerModal
+              allowVideo
               isOpen={showGallery}
               onClose={() => setShowGallery(false)}
               onSelect={handleGallerySelect}

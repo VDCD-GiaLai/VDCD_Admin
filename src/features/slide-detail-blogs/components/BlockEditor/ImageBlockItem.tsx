@@ -1,8 +1,9 @@
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback } from "react";
 import { FormInput } from "@/components/ui";
 import { useToast } from "@/components/ui";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { type UploadResult, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { useSlideDetailBlogUpload } from "../../context/SlideDetailBlogUploadContext";
 import { useHtmlShortcuts } from "../../hooks/useHtmlShortcuts";
 import type { ImageBlock } from "@/types/slide-detail-blog";
@@ -38,7 +39,7 @@ export function ImageBlockItem({ block, onChange }: ImageBlockItemProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validationError = validateImageFile(file);
+    const validationError = validateMediaFile(file);
     if (validationError) {
       toast({
         title: "File không hợp lệ",
@@ -121,7 +122,7 @@ export function ImageBlockItem({ block, onChange }: ImageBlockItemProps) {
       <div className="overflow-hidden rounded-lg border border-border bg-surface-muted">
         {block.url && !imageLoadError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <MediaImg
             src={block.url}
             alt={block.alt || "Ảnh minh hoạ"}
             className="h-44 w-full object-cover transition-opacity duration-200"
@@ -178,7 +179,7 @@ export function ImageBlockItem({ block, onChange }: ImageBlockItemProps) {
               {uploading ? "Đang tải lên..." : block.url ? "Thay đổi ảnh" : "Chọn ảnh tải lên"}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={MEDIA_ACCEPT}
                 className="hidden"
                 onChange={handleFileChange}
                 disabled={uploading}
@@ -204,7 +205,7 @@ export function ImageBlockItem({ block, onChange }: ImageBlockItemProps) {
               Chọn từ thư viện
             </button>
             <span className="text-[11px] text-text-muted">
-              JPG, PNG, WebP, GIF • Tối đa 10MB • Lưu vào {defaultFolder}/{subfolder}
+              JPG, PNG, WebP, GIF • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM) • Lưu vào {defaultFolder}/{subfolder}
             </span>
           </div>
           {block.url && (
@@ -255,6 +256,7 @@ export function ImageBlockItem({ block, onChange }: ImageBlockItemProps) {
 
       {showGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showGallery}
           onClose={() => setShowGallery(false)}
           onSelect={(image: ImagePickerResult) => {

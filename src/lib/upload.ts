@@ -116,6 +116,8 @@ export async function uploadImage(
   folder: UploadFolder = "image",
   options?: UploadImageOptions,
 ): Promise<UploadResult> {
+  if (isVideoFile(file)) return uploadVideo(file, folder, options);
+
   const apiPath =
     folder === "image" ? "/upload/image" : `/upload/image/${folder}`;
 
@@ -217,11 +219,11 @@ async function tryRefreshAuth(): Promise<boolean> {
  * 1. GET /api/upload/token → retrieves access token from HttpOnly cookie via BFF
  * 2. POST directly to backend API with Authorization: Bearer header
  */
-async function uploadDirect(
+async function uploadDirect<T = UploadResult>(
   apiPath: string,
   formData: FormData,
   params?: Record<string, string>,
-): Promise<UploadResult> {
+): Promise<T> {
   // Step 1: Get access token from BFF (tiny JSON response, no body limit issue)
   let tokenRes;
   try {
@@ -348,6 +350,111 @@ export async function deleteUploadedImage(fileId: string): Promise<void> {
           : Array.isArray(body?.message)
             ? body.message.join(", ")
             : "Xóa ảnh thất bại";
+      throw new ApiError(err.response.status, msg, body);
+    }
+    throw err;
+  }
+}
+
+// ─── Video ───────────────────────────────────────────────────
+
+/** Khớp giới hạn ở backend (VIDEO_MAX_SIZE) */
+export const VIDEO_MAX_SIZE = 200 * 1024 * 1024;
+
+/** Giá trị `accept` cho ô nhận cả ảnh lẫn clip */
+export const MEDIA_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo";
+
+const VIDEO_POLL_MS = 3000;
+const VIDEO_WAIT_MS = 60 * 60 * 1000;
+
+const VIDEO_ROOTS: Record<UploadFolder, string> = {
+  image: "images",
+  thumbnail: "images",
+  partner: "images",
+  slide: "slides",
+  "slide-detail-blog": "slides/detail-blogs",
+  project: "projects",
+  article: "articles",
+  program: "programs",
+  solution: "solutions",
+  "about-us": "about-us",
+};
+
+export function isVideoFile(file: File): boolean {
+  return file.type.startsWith("video/");
+}
+
+/** Như validateImageFile nhưng cho phép thêm clip */
+export function validateMediaFile(file: File): string | null {
+  if (!isVideoFile(file)) return validateImageFile(file);
+  if (file.size > VIDEO_MAX_SIZE) {
+    return `Clip không được vượt quá 200MB. Hiện tại: ${(file.size / 1024 / 1024).toFixed(0)}MB`;
+  }
+  return null;
+}
+
+interface VideoJob {
+  id: string;
+  status: "processing" | "done" | "error";
+  result?: UploadResult;
+  error?: string;
+}
+
+/** Gửi clip lên backend rồi chờ nén WebM xong */
+async function uploadVideo(
+  file: File,
+  folder: UploadFolder,
+  options?: UploadImageOptions,
+): Promise<UploadResult> {
+  const sub =
+    options?.slug?.trim() ||
+    options?.subfolder?.trim() ||
+    options?.tempFolderKey?.trim();
+  const target = [VIDEO_ROOTS[folder], sub].filter(Boolean).join("/");
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try {
+    // Gửi thẳng tới backend vì clip vượt giới hạn body của BFF
+    let job = await uploadDirect<VideoJob>("/upload/video", formData, {
+      folder: target,
+    });
+
+    const deadline = Date.now() + VIDEO_WAIT_MS;
+    while (job.status === "processing") {
+      if (Date.now() > deadline) {
+        throw new ApiError(504, "Xử lý clip quá lâu, vui lòng thử lại");
+      }
+      await new Promise((resolve) => setTimeout(resolve, VIDEO_POLL_MS));
+      const url = `/api/upload/video/jobs/${encodeURIComponent(job.id)}`;
+      let res;
+      try {
+        res = await axios.get(url);
+      } catch (err) {
+        if (
+          !axios.isAxiosError(err) ||
+          err.response?.status !== 401 ||
+          !(await tryRefreshAuth())
+        ) {
+          throw err;
+        }
+        res = await axios.get(url);
+      }
+      job = res.data?.data ?? res.data;
+    }
+
+    if (job.status === "error" || !job.result) {
+      throw new ApiError(500, job.error || "Xử lý clip thất bại");
+    }
+    return job.result;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response) {
+      const body = err.response.data as { message?: string | string[] };
+      const msg = Array.isArray(body?.message)
+        ? body.message.join(", ")
+        : body?.message || "Upload clip thất bại";
       throw new ApiError(err.response.status, msg, body);
     }
     throw err;

@@ -1,5 +1,6 @@
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useRef, useCallback, useState } from "react";
-import { validateImageFile, type UploadResult } from "@/lib/upload";
+import { type UploadResult, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 import { ImagePickerModal, type ImagePickerResult } from "@/components/shared";
 import { useDocumentUpload } from "../../media/DocumentUploadContext";
 import { useSanitizedPaste } from "../../paste/useSanitizedPaste";
@@ -105,7 +106,7 @@ export function ImageBlockRenderer({
       const file = e.target.files?.[0];
       if (!file) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -120,7 +121,7 @@ export function ImageBlockRenderer({
         onImageDiscard?.(block.fileId);
       }
 
-      const tempUrl = URL.createObjectURL(file);
+      const tempUrl = URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : "");
       setLocalPreview(tempUrl);
       setHasError(false);
       setIsUploading(true);
@@ -147,7 +148,7 @@ export function ImageBlockRenderer({
       const file = e.target.files?.[0];
       if (!file) return;
 
-      const validationError = validateImageFile(file);
+      const validationError = validateMediaFile(file);
       if (validationError) {
         toast({
           title: "File không hợp lệ",
@@ -161,7 +162,7 @@ export function ImageBlockRenderer({
         onImageDiscard?.(block.secondaryFileId);
       }
 
-      const tempUrl = URL.createObjectURL(file);
+      const tempUrl = URL.createObjectURL(file) + (isVideoFile(file) ? "#.mp4" : "");
       setSecondaryLocalPreview(tempUrl);
       setHasSecondaryError(false);
       setIsUploadingSecondary(true);
@@ -228,7 +229,7 @@ export function ImageBlockRenderer({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={MEDIA_ACCEPT}
                 className="hidden"
                 onChange={handleFileChange}
               />
@@ -240,7 +241,7 @@ export function ImageBlockRenderer({
             >
               {displayUrl && !hasError ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img
+                <MediaImg
                   src={displayUrl}
                   alt={block.alt || "Hình ảnh 1"}
                   className="w-full h-full object-cover rounded-lg"
@@ -334,7 +335,7 @@ export function ImageBlockRenderer({
               <input
                 ref={secondaryFileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={MEDIA_ACCEPT}
                 className="hidden"
                 onChange={handleSecondaryFileChange}
               />
@@ -346,7 +347,7 @@ export function ImageBlockRenderer({
             >
               {displaySecondaryUrl && !hasSecondaryError ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img
+                <MediaImg
                   src={displaySecondaryUrl}
                   alt={block.secondaryAlt || block.alt || "Hình ảnh 2"}
                   className="w-full h-full object-cover rounded-lg"
@@ -437,6 +438,7 @@ export function ImageBlockRenderer({
 
         {editable && showGallery && (
           <ImagePickerModal
+            allowVideo
             isOpen={showGallery}
             onClose={() => setShowGallery(false)}
             onSelect={(image: ImagePickerResult) => {
@@ -457,6 +459,7 @@ export function ImageBlockRenderer({
 
         {editable && showSecondaryGallery && (
           <ImagePickerModal
+            allowVideo
             isOpen={showSecondaryGallery}
             onClose={() => setShowSecondaryGallery(false)}
             onSelect={(image: ImagePickerResult) => {
@@ -492,7 +495,7 @@ export function ImageBlockRenderer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept={MEDIA_ACCEPT}
             className="hidden"
             onChange={handleFileChange}
           />
@@ -586,6 +589,7 @@ export function ImageBlockRenderer({
 
         {editable && showGallery && (
           <ImagePickerModal
+            allowVideo
             isOpen={showGallery}
             onClose={() => setShowGallery(false)}
             onSelect={(image: ImagePickerResult) => {
@@ -622,7 +626,7 @@ export function ImageBlockRenderer({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={MEDIA_ACCEPT}
           className="hidden"
           onChange={handleFileChange}
         />
@@ -631,7 +635,7 @@ export function ImageBlockRenderer({
       <div className={`relative overflow-hidden rounded-lg ${aspectClass}`}>
         {displayUrl && !hasError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <MediaImg
             src={displayUrl}
             alt={block.alt || "Hình ảnh minh hoạ"}
             className="w-full h-full rounded-lg object-cover"
@@ -721,6 +725,7 @@ export function ImageBlockRenderer({
 
       {editable && showGallery && (
         <ImagePickerModal
+          allowVideo
           isOpen={showGallery}
           onClose={() => setShowGallery(false)}
           onSelect={(image: ImagePickerResult) => {

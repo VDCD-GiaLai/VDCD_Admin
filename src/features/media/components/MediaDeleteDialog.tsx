@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React from "react";
 import {
   Modal,
@@ -56,7 +57,7 @@ export function MediaDeleteDialog({
           <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-muted/30 p-3">
             <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-surface-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <MediaImg
                 src={image.thumbnail || image.url}
                 alt={image.name}
                 className="h-full w-full object-cover"

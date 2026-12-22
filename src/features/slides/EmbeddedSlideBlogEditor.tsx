@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState, useRef, useCallback } from "react";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -43,12 +44,7 @@ import { VisualEditorCanvas } from "@/features/slide-detail-blogs/components/Vis
 import { SlideDetailBlogUploadProvider } from "@/features/slide-detail-blogs/context/SlideDetailBlogUploadContext";
 import { useHtmlShortcuts } from "@/features/slide-detail-blogs/hooks/useHtmlShortcuts";
 import { normalizeSlideDetailBlogContent } from "@/features/slide-detail-blogs/utils/blog-content";
-import {
-  uploadImage,
-  validateImageFile,
-  slugifyVietnamese,
-  deleteUploadedImage,
-} from "@/lib/upload";
+import { uploadImage, slugifyVietnamese, deleteUploadedImage, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { usePermission } from "@/hooks/usePermission";
 import { useQueryClient } from "@tanstack/react-query";
 import { slideKeys, useUpdateSlide } from "./api";
@@ -176,7 +172,7 @@ function InnerBlogForm({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const err = validateImageFile(file);
+    const err = validateMediaFile(file);
     if (err) {
       toast({ title: "File không hợp lệ", description: err, color: "danger" });
       return;
@@ -639,7 +635,7 @@ function InnerBlogForm({
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        accept={MEDIA_ACCEPT}
                         className="hidden"
                         onChange={handleHeroFileChange}
                         disabled={uploadingHero}
@@ -668,7 +664,7 @@ function InnerBlogForm({
                   <div className="space-y-2">
                     <div className="overflow-hidden rounded-lg border border-border bg-surface-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <MediaImg
                         src={effectivePreviewImage}
                         alt="Ảnh bìa bài viết"
                         className="h-40 w-full object-cover"
@@ -703,6 +699,7 @@ function InnerBlogForm({
                 )}
 
                 <ImagePickerModal
+                  allowVideo
                   isOpen={showGallery}
                   onClose={() => setShowGallery(false)}
                   onSelect={handleGallerySelect}

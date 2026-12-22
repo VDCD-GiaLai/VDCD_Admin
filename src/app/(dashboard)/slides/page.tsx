@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { Suspense, useState, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -43,7 +44,7 @@ import {
   slideKeys,
 } from "@/features/slides/api";
 import { EmbeddedSlideBlogEditor } from "@/features/slides/EmbeddedSlideBlogEditor";
-import { uploadImage, validateImageFile } from "@/lib/upload";
+import { uploadImage, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePermission } from "@/hooks/usePermission";
 import type { Slide } from "@/types/slide";
@@ -156,7 +157,7 @@ function SortableFilmstripCard({
       <div className="relative mb-2 h-20 w-full overflow-hidden rounded-lg border border-border bg-zinc-900">
         {slide.imageUrl && !imgFailed ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <MediaImg
             src={slide.imageUrl}
             alt={slide.title}
             onError={() => setImgFailed(true)}
@@ -270,7 +271,7 @@ function SlideHeroEditorPanel({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const err = validateImageFile(file);
+    const err = validateMediaFile(file);
     if (err) {
       toast({ title: "File không hợp lệ", description: err, color: "danger" });
       return;
@@ -439,7 +440,7 @@ function SlideHeroEditorPanel({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={MEDIA_ACCEPT}
                     className="hidden"
                     disabled={!canUpdate || uploading}
                     onChange={handleFileUpload}
@@ -469,6 +470,7 @@ function SlideHeroEditorPanel({
             )}
 
             <ImagePickerModal
+              allowVideo
               isOpen={showGallery}
               onClose={() => setShowGallery(false)}
               onSelect={handleGallerySelect}
@@ -710,7 +712,7 @@ function SlideHeroEditorPanel({
           <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-xl border border-border bg-zinc-950 p-6 text-white shadow-md">
             {imageUrl && !imgLoadError && (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img
+              <MediaImg
                 src={imageUrl}
                 alt="Hero Background Preview"
                 onError={() => setImgLoadError(true)}
@@ -768,7 +770,7 @@ function SlideHeroEditorPanel({
                     >
                       {ot.imageUrl && (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
+                        <MediaImg
                           src={ot.imageUrl}
                           alt={ot.title}
                           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-75"
@@ -922,7 +924,7 @@ function SlidesStudioInner() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const err = validateImageFile(file);
+    const err = validateMediaFile(file);
     if (err) {
       toast({ title: "File không hợp lệ", description: err, color: "danger" });
       return;
@@ -1220,7 +1222,7 @@ function SlidesStudioInner() {
                   {newUploading ? "Đang tải..." : "Tải ảnh từ máy tính"}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={MEDIA_ACCEPT}
                     className="hidden"
                     disabled={newUploading}
                     onChange={handleNewSlideFileUpload}
@@ -1245,7 +1247,7 @@ function SlidesStudioInner() {
               {newImageUrl && (
                 <div className="h-28 overflow-hidden rounded-lg border border-border bg-zinc-900">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <MediaImg
                     src={newImageUrl}
                     alt="Preview"
                     className="h-full w-full object-cover"
@@ -1280,6 +1282,7 @@ function SlidesStudioInner() {
       </Modal>
 
       <ImagePickerModal
+        allowVideo
         isOpen={showNewGallery}
         onClose={() => setShowNewGallery(false)}
         onSelect={(img) => {

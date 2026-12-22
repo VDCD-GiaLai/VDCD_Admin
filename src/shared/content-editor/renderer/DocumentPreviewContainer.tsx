@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState } from "react";
 import { DocumentContentRenderer } from "./DocumentContentRenderer";
 import type { DocumentContent, ViewportMode } from "../model/document.types";
@@ -226,7 +227,7 @@ export function DocumentPreviewContainer({
                 <div>
                   <div className="blog-preview-hero-image-wrapper">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <MediaImg
                       src={heroImageUrl!}
                       alt={title || "Thumbnail"}
                       className="blog-preview-hero-image"

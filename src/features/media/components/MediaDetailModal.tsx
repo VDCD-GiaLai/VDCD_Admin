@@ -1,5 +1,7 @@
 "use client";
 
+import { isVideoUrl } from "@/lib/media";
+import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState } from "react";
 import {
   Modal,
@@ -98,7 +100,7 @@ export function MediaDetailModal({
           <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
             {/* Left: Image preview or Document preview */}
             <div className="flex flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-muted/40 p-4 md:col-span-7 min-h-[260px]">
-              {image.fileType === "non-image" || Boolean(image.name.match(/\.(pdf|docx?|xlsx?|pptx?|zip|rar|txt)$/i)) ? (
+              {(image.fileType === "non-image" && !isVideoUrl(image.url)) || Boolean(image.name.match(/\.(pdf|docx?|xlsx?|pptx?|zip|rar|txt)$/i)) ? (
                 <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
                   <div className="rounded-2xl bg-red-500/10 p-5 text-red-500">
                     <svg
@@ -130,7 +132,7 @@ export function MediaDetailModal({
               ) : (
                 <div className="relative max-h-[400px] w-full overflow-hidden rounded-lg flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <MediaImg
                     src={image.url}
                     alt={image.name}
                     className="max-h-[380px] w-auto object-contain"
