@@ -34,6 +34,8 @@ export interface MenuSectionChild {
   icon: React.ReactNode;
   /** Cho phép ẩn tạm thời khỏi navigation menu mà không cần xóa cấu hình */
   hidden?: boolean;
+  /** Route khác cũng làm mục này sáng lên (vd trang gộp dạng tab) */
+  activePaths?: string[];
   /** Submenu con xổ xuống (accordion) */
   subItems?: MenuSubItem[];
 }
@@ -57,11 +59,17 @@ const MENU_ITEMS: MenuItem[] = [
     icon: <DashboardIcon />,
   },
 
-  // 2. QUẢN LÝ NỘI DUNG CHÍNH
+  // 2. THEO MENU WEBSITE
   {
-    label: "Quản lý nội dung",
+    label: "Theo menu website",
     type: "section",
     children: [
+      {
+        label: "Về chúng tôi",
+        href: "/organization",
+        roles: ["superadmin", "editor"],
+        icon: <BuildingIcon />,
+      },
       {
         label: "Giải pháp",
         href: "/solutions",
@@ -92,37 +100,30 @@ const MENU_ITEMS: MenuItem[] = [
         roles: ["superadmin", "editor"],
         icon: <FileTextIcon />,
       },
-    ],
-  },
-
-  // 3. QUẢN LÝ THÔNG TIN
-  {
-    label: "Quản lý thông tin",
-    type: "section",
-    children: [
       {
-        label: "Tổ chức",
-        href: "/organization",
+        label: "Tuyển dụng",
+        href: "/jobs",
         roles: ["superadmin", "editor"],
-        icon: <BuildingIcon />,
+        icon: <UsersIcon />,
+        activePaths: ["/leads"],
       },
       {
-        label: "Lĩnh vực hoạt động",
-        href: "/operation-fields",
-        roles: ["superadmin", "editor"],
-        icon: <LayersIcon />,
+        // Viewer không quản lý tin tuyển dụng, chỉ xem ứng viên
+        label: "Tuyển dụng",
+        href: "/leads",
+        roles: ["viewer"],
+        icon: <UsersIcon />,
       },
       {
-        label: "Tỉnh thành",
-        href: "/provinces",
-        roles: ["superadmin", "editor"],
-        icon: <MapIcon />,
-        hidden: true, // Ẩn tab theo yêu cầu người dùng (không xóa)
+        label: "Liên hệ",
+        href: "/contacts",
+        roles: [],
+        icon: <ContactIcon />,
       },
     ],
   },
 
-  // 4. QUẢN LÝ GIAO DIỆN
+  // 3. QUẢN LÝ GIAO DIỆN
   {
     label: "Quản lý giao diện",
     type: "section",
@@ -146,14 +147,6 @@ const MENU_ITEMS: MenuItem[] = [
         roles: ["superadmin", "editor"],
         icon: <BannerIcon />,
       },
-    ],
-  },
-
-  // 5. QUẢN LÝ KHÁCH HÀNG & ĐỐI TÁC
-  {
-    label: "Quản lý khách hàng & đối tác",
-    type: "section",
-    children: [
       {
         label: "Đối tác",
         href: "/partners",
@@ -161,38 +154,34 @@ const MENU_ITEMS: MenuItem[] = [
         icon: <HandshakeIcon />,
       },
       {
-        label: "Ứng viên",
-        href: "/leads",
-        roles: [],
-        icon: <InboxIcon />,
-      },
-      {
-        label: "Liên hệ",
-        href: "/contacts",
-        roles: [],
-        icon: <ContactIcon />,
-      },
-    ],
-  },
-
-  // 6. QUẢN LÝ HỆ THỐNG
-  {
-    label: "Quản lý hệ thống",
-    type: "section",
-    roles: ["superadmin", "editor"],
-    children: [
-      {
         label: "Quản lý hình ảnh",
         href: "/media",
         roles: ["superadmin", "editor"],
         icon: <MediaLibraryIcon />,
       },
       {
-        label: "Tuyển dụng",
-        href: "/jobs",
+        label: "Lĩnh vực hoạt động",
+        href: "/operation-fields",
         roles: ["superadmin", "editor"],
-        icon: <UsersIcon />,
+        icon: <LayersIcon />,
+        hidden: true, // Ẩn theo yêu cầu người dùng (không xóa)
       },
+      {
+        label: "Tỉnh thành",
+        href: "/provinces",
+        roles: ["superadmin", "editor"],
+        icon: <MapIcon />,
+        hidden: true, // Ẩn tab theo yêu cầu người dùng (không xóa)
+      },
+    ],
+  },
+
+  // 4. QUẢN LÝ HỆ THỐNG
+  {
+    label: "Quản lý hệ thống",
+    type: "section",
+    roles: ["superadmin", "editor"],
+    children: [
       {
         label: "Quản lý Admin",
         href: "/admin-users",
@@ -208,6 +197,11 @@ const MENU_ITEMS: MenuItem[] = [
     ],
   },
 ];
+
+function isPathActive(child: MenuSectionChild, pathname: string) {
+  if (child.href === "/") return pathname === "/";
+  return [child.href, ...(child.activePaths ?? [])].some((p) => pathname.startsWith(p));
+}
 
 // ─── Component ──────────────────────────────────────────────
 
@@ -305,7 +299,7 @@ export function Sidebar({ userRole }: SidebarProps) {
               if (c.subItems && c.subItems.length > 0) {
                 return c.subItems.some((sub) => pathname.startsWith(sub.href));
               }
-              return c.href === "/" ? pathname === "/" : pathname.startsWith(c.href);
+              return isPathActive(c, pathname);
             });
             // Section is open by default, user can collapse it unless it has the active route
             const isSectionCollapsed = Boolean(collapsedSections[item.label]) && !hasActiveChild;
@@ -317,8 +311,7 @@ export function Sidebar({ userRole }: SidebarProps) {
                   <div className="my-1.5 mx-2 border-t border-border/70" title={item.label} />
                   <ul className="flex flex-col gap-1">
                     {item.children.map((child) => {
-                      const isActive =
-                        child.href === "/" ? pathname === "/" : pathname.startsWith(child.href);
+                      const isActive = isPathActive(child, pathname);
                       return (
                         <li key={child.href}>
                           <Link
@@ -368,9 +361,7 @@ export function Sidebar({ userRole }: SidebarProps) {
                         : false;
                       const isActive = hasSubItems
                         ? hasActiveSub
-                        : child.href === "/"
-                          ? pathname === "/"
-                          : pathname.startsWith(child.href);
+                        : isPathActive(child, pathname);
                       const isGroupOpen =
                         expandedGroups[child.label] !== undefined
                           ? expandedGroups[child.label]
@@ -589,15 +580,6 @@ function HandshakeIcon() {
       <path d="m21 3 1 11h-2" />
       <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
       <path d="M3 4h8" />
-    </svg>
-  );
-}
-
-function InboxIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4.5 w-4.5">
-      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
-      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
     </svg>
   );
 }

@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { AppButton, Spinner, DropdownSelect } from "@/components/ui";
 import { useToast } from "@/components/ui";
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@/components/ui";
-import { DataTable, TablePagination } from "@/components/shared";
+import { DataTable, TablePagination, RecruitmentTabs } from "@/components/shared";
 import type { ColumnDef } from "@/components/shared";
 import {
   useLeads,
@@ -54,7 +54,7 @@ export default function LeadsPage() {
       onSuccess: () => {
         toast({
           title: "Đã xoá",
-          description: `Liên hệ từ "${deleteTarget.fullName}" đã được xoá.`,
+          description: `Hồ sơ của "${deleteTarget.fullName}" đã được xoá.`,
           color: "success",
         });
         setDeleteTarget(null);
@@ -252,11 +252,13 @@ export default function LeadsPage() {
   return (
     <>
       <div className="space-y-6">
+        <RecruitmentTabs active="leads" />
+
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-text">Liên hệ</h1>
+            <h1 className="text-xl font-bold text-text">Ứng viên</h1>
             <p className="text-sm text-text-muted">
-              Quản lý danh sách liên hệ từ website.
+              Quản lý hồ sơ ứng tuyển gửi từ website.
             </p>
           </div>
           {canExport && (
@@ -299,7 +301,7 @@ export default function LeadsPage() {
           data={leadsData?.items ?? []}
           columns={columns}
           keyExtractor={(item) => item.id}
-          emptyContent="Chưa có liên hệ nào"
+          emptyContent="Chưa có ứng viên nào"
           onRowClick={(item) => router.push(`/leads/${item.id}`)}
         />
 
@@ -311,7 +313,7 @@ export default function LeadsPage() {
           onLimitChange={(limit) =>
             setFilters((f) => ({ ...f, limit, page: 1 }))
           }
-          label="Danh sách liên hệ khách hàng"
+          label="Danh sách ứng viên"
           disabled={isLoading}
           className="mt-4"
         />
@@ -320,7 +322,7 @@ export default function LeadsPage() {
       {/* Export modal */}
       <Modal isOpen={showExportModal} onClose={() => setShowExportModal(false)}>
         <ModalContent>
-          <ModalHeader>Xuất dữ liệu liên hệ (CSV)</ModalHeader>
+          <ModalHeader>Xuất dữ liệu ứng viên (CSV)</ModalHeader>
           <ModalBody className="space-y-4">
             <p className="text-sm text-text-muted">
               Chọn khoảng thời gian để xuất dữ liệu (Để trống để xuất tất cả).
@@ -367,7 +369,7 @@ export default function LeadsPage() {
           <ModalHeader>Xác nhận xoá</ModalHeader>
           <ModalBody>
             <p>
-              Bạn có chắc muốn xoá liên hệ từ{" "}
+              Bạn có chắc muốn xoá hồ sơ của{" "}
               <strong>{deleteTarget?.fullName}</strong>?
             </p>
           </ModalBody>

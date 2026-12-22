@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppButton, Spinner, DropdownSelect } from "@/components/ui";
 import { useToast } from "@/components/ui";
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@/components/ui";
-import { DataTable, PublishToggle, TablePagination } from "@/components/shared";
+import { DataTable, PublishToggle, TablePagination, RecruitmentTabs } from "@/components/shared";
 import type { ColumnDef } from "@/components/shared";
 import {
   useJobs,
@@ -210,6 +210,8 @@ export default function JobsPage() {
   return (
     <>
       <div className="space-y-6">
+        <RecruitmentTabs active="jobs" />
+
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-text">Tuyển dụng</h1>
