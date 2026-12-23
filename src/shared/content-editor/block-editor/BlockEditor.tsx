@@ -16,12 +16,16 @@ import {
   createCtaBlock,
   createQuoteBlock,
   createHighlightBlock,
+  createWidgetBlock,
   generateId,
 } from "../model/block-factory";
 
 function cloneBlockWithNewIds(original: ContentBlock): ContentBlock {
   const cloned: ContentBlock = JSON.parse(JSON.stringify(original));
   cloned.id = generateId(cloned.type.slice(0, 3));
+  if (cloned.type === "widget") {
+    cloned.items = cloned.items.map((item) => ({ ...item, id: generateId("wi") }));
+  }
   if (cloned.type === "section") {
     cloned.children = cloned.children.map((child) => ({
       ...child,
@@ -93,6 +97,9 @@ export function BlockEditor({ value, onChange }: BlockEditorProps) {
         break;
       case "highlight":
         newBlock = createHighlightBlock({ text: "" });
+        break;
+      case "widget":
+        newBlock = createWidgetBlock();
         break;
       case "ordered_list":
         newBlock = createListBlock({ listType: "ordered" });

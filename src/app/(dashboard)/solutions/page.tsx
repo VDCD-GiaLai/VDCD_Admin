@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import { Suspense, useState, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useOrganization } from "@/features/organization/api";
@@ -1599,25 +1600,15 @@ function SolutionsPageInner() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {canUpdateMenu && pickableForCurrentGroup.length > 0 && (
-                      <select
-                        defaultValue=""
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            handleAttachExistingArticle(e.target.value);
-                            e.target.value = "";
-                          }
-                        }}
-                        className="h-8 max-w-[270px] rounded-md border border-border bg-surface px-2.5 text-xs text-text focus:border-primary focus:outline-none"
-                      >
-                        <option value="">
-                          + Nhặt bài có sẵn đưa vào {currentGroup.name}...
-                        </option>
-                        {pickableForCurrentGroup.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.title}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="w-72">
+                        <ContentPickerField
+                          type="solutions"
+                          value=""
+                          placeholder={`+ Nhặt bài có sẵn đưa vào ${currentGroup.name}...`}
+                          filter={(content) => pickableForCurrentGroup.some((s) => s.id === content.id)}
+                          onChange={(id) => id && handleAttachExistingArticle(id)}
+                        />
+                      </div>
                     )}
 
                     {canUpdateMenu && (
@@ -1707,22 +1698,15 @@ function SolutionsPageInner() {
                     )}
 
                     {canUpdateMenu && allSolutions.length > 0 && (
-                      <select
-                        value={currentOverviewArticle?.id ?? ""}
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            handleChangeOverviewArticle(e.target.value);
-                          }
-                        }}
-                        className="h-7 max-w-[210px] rounded border border-border bg-surface px-2 text-xs text-text focus:border-primary focus:outline-none"
-                      >
-                        <option value="">-- Đổi bài tổng quan --</option>
-                        {allSolutions.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.title}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="w-64">
+                        <ContentPickerField
+                          type="solutions"
+                          value={currentOverviewArticle?.id ?? ""}
+                          placeholder="-- Đổi bài tổng quan --"
+                          clearable={false}
+                          onChange={(id) => id && handleChangeOverviewArticle(id)}
+                        />
+                      </div>
                     )}
 
                     {currentOverviewArticle ? (
@@ -2024,18 +2008,12 @@ function SolutionsPageInner() {
                 <label className="mb-1 block text-xs font-medium text-text">
                   Gắn với Bài viết tổng quan có sẵn (tự điền link &amp; CTA)
                 </label>
-                <select
+                <ContentPickerField
+                  type="solutions"
                   value={modalOverviewSolutionId}
-                  onChange={(e) => handleSelectOverviewInModal(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-text focus:border-primary focus:outline-none"
-                >
-                  <option value="">-- Không chọn / Nhập thủ công --</option>
-                  {allSolutions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title} (/solution/{s.slug})
-                    </option>
-                  ))}
-                </select>
+                  placeholder="-- Không chọn / Nhập thủ công --"
+                  onChange={(id) => handleSelectOverviewInModal(id)}
+                />
               </div>
             )}
 

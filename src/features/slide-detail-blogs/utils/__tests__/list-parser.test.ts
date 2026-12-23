@@ -274,7 +274,7 @@ Mục Z`;
 
 describe("Phase 5 — List Style & Typography Schema & Data Model Tests", () => {
   it("validates ListBlock with listType, listStyle, and typography configs", async () => {
-    const { listBlockSchema } = await import("../../schema");
+    const { listBlockSchema } = await import("@/shared/content-editor/model/document.schema");
 
     const bulletBlock: ListBlock = {
       id: "ls_bullet",

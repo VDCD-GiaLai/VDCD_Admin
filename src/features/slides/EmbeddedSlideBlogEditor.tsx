@@ -32,17 +32,17 @@ import {
   useSlideDetailBlogBySlide,
 } from "@/features/slide-detail-blogs/api";
 import {
+  BlockEditor,
+  BlockFormatToolbar,
+  VisualEditorCanvas,
+  useHtmlShortcuts,
+  DocumentPreviewContainer,
+  DocumentUploadProvider,
+} from "@/shared/content-editor";
+import {
   slideDetailBlogSchema,
   type SlideDetailBlogFormData,
 } from "@/features/slide-detail-blogs/schema";
-import {
-  BlockEditor,
-  BlockFormatToolbar,
-} from "@/features/slide-detail-blogs/components/BlockEditor";
-import { BlogPreviewContainer } from "@/features/slide-detail-blogs/components/BlogPreview";
-import { VisualEditorCanvas } from "@/features/slide-detail-blogs/components/VisualEditor";
-import { SlideDetailBlogUploadProvider } from "@/features/slide-detail-blogs/context/SlideDetailBlogUploadContext";
-import { useHtmlShortcuts } from "@/features/slide-detail-blogs/hooks/useHtmlShortcuts";
 import { normalizeSlideDetailBlogContent } from "@/features/slide-detail-blogs/utils/blog-content";
 import { uploadImage, slugifyVietnamese, deleteUploadedImage, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import { usePermission } from "@/hooks/usePermission";
@@ -370,7 +370,7 @@ function InnerBlogForm({
     publishMutation.isPending;
 
   return (
-    <SlideDetailBlogUploadProvider subfolder={currentSubfolder}>
+    <DocumentUploadProvider folder="slide-detail-blog" subfolder={currentSubfolder}>
       <div className="space-y-5">
         {/* Status & Editor Mode Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/40 p-3.5">
@@ -473,7 +473,8 @@ function InnerBlogForm({
 
         {/* Reader Preview Mode */}
         {activeTab === "reader" && (
-          <BlogPreviewContainer
+          <DocumentPreviewContainer
+            urlPrefix="vdcd.vn/slides/"
             title={watchedTitle ?? ""}
             subtitle={watchedSubtitle}
             excerpt={watchedExcerpt}
@@ -897,7 +898,7 @@ function InnerBlogForm({
           </ModalContent>
         </Modal>
       </div>
-    </SlideDetailBlogUploadProvider>
+    </DocumentUploadProvider>
   );
 }
 

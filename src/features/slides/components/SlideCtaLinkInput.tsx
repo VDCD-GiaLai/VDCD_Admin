@@ -1,9 +1,9 @@
 "use client";
 
+import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import React, { useState, useMemo } from "react";
-import { FormInput, FormSelect, Spinner } from "@/components/ui";
+import { FormInput, Spinner } from "@/components/ui";
 import { useSlideDetailBlogs } from "@/features/slide-detail-blogs/api";
-import type { SelectOption } from "@/components/ui/FormSelect";
 import type { SlideDetailBlogListItem } from "@/types/slide-detail-blog";
 
 interface SlideCtaLinkInputProps {
@@ -45,39 +45,11 @@ export function SlideCtaLinkInput({
   const isCustomUrl = Boolean(currentValue && !currentValue.startsWith("/slides/"));
   const mode: LinkMode = userMode ?? (isCustomUrl ? "custom" : "blog");
 
-  // Options for FormSelect: only published blogs are selectable; drafts are disabled
-  const blogOptions: SelectOption[] = useMemo(() => {
-    const options: SelectOption[] = [
-      { value: "", label: "-- Chọn bài viết chi tiết đã xuất bản --" },
-    ];
-    blogs.forEach((b) => {
-      if (b.isPublished) {
-        options.push({
-          value: `/slides/${b.slug}`,
-          label: `${b.title} [Đã xuất bản]`,
-        });
-      } else {
-        options.push({
-          value: `/slides/${b.slug}`,
-          label: `${b.title} [Bản nháp — Không thể chọn]`,
-          disabled: true, // Vô hiệu hoá không cho chọn bản nháp
-        });
-      }
-    });
-    return options;
-  }, [blogs]);
-
-  // Selected value for FormSelect
-  const selectedBlogValue = matchedBlog ? `/slides/${matchedBlog.slug}` : "";
-
-  const handleBlogSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value;
+  const handleBlogSelect = (val: string) => {
     onChange(val);
-    if (val) {
-      const found = blogs.find((b) => `/slides/${b.slug}` === val);
-      if (found && onBlogSelect) {
-        onBlogSelect(found);
-      }
+    const found = blogs.find((b) => `/slides/${b.slug}` === val);
+    if (found && onBlogSelect) {
+      onBlogSelect(found);
     }
   };
 
@@ -154,12 +126,18 @@ export function SlideCtaLinkInput({
               hoặc tạo bài viết mới.
             </div>
           ) : (
-            <FormSelect
-              options={blogOptions}
-              value={selectedBlogValue}
-              onChange={handleBlogSelect}
-              errorMessage={errorMessage}
-            />
+            <>
+              <ContentPickerField
+                type="slides"
+                valueKey="url"
+                publishedOnly
+                clearable={false}
+                value={matchedBlog ? `/slides/${matchedBlog.slug}` : ""}
+                placeholder="-- Chọn bài viết chi tiết đã xuất bản --"
+                onChange={handleBlogSelect}
+              />
+              {errorMessage && <p className="text-xs text-danger">{errorMessage}</p>}
+            </>
           )}
 
           {currentValue && (

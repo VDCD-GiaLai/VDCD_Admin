@@ -7,6 +7,7 @@ import {
   SectionBlockRenderer,
   CtaBlockRenderer,
 } from "./renderers";
+import { WidgetBlockRenderer } from "./renderers/WidgetBlockRenderer";
 import type {
   ContentBlock,
   DocumentContent,
@@ -105,6 +106,8 @@ export function DocumentContentRenderer(props: DocumentContentRendererProps) {
                 />
               );
             }
+            case "widget":
+              return <WidgetBlockRenderer block={block} />;
             case "section":
               return <SectionBlockRenderer block={block as SectionBlock} />;
             case "cta":

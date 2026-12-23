@@ -22,9 +22,12 @@ import type {
   HeroPlacement,
   HeroMeta,
   SlideDetailBlogContent,
+  WidgetBlock,
+  WidgetItem,
+  WidgetColor,
 } from "@/types/slide-detail-blog";
 
-export { getCtaButtons } from "@/types/slide-detail-blog";
+export { getCtaButtons, WIDGET_VARIANTS, WIDGET_COLORS } from "@/types/slide-detail-blog";
 
 export type {
   BlockSpacing,
@@ -48,6 +51,9 @@ export type {
   CtaLayout,
   HeroPlacement,
   HeroMeta,
+  WidgetBlock,
+  WidgetItem,
+  WidgetColor,
 };
 
 export interface QuoteBlock {

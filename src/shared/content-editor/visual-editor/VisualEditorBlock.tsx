@@ -1,5 +1,6 @@
 "use client";
 
+import { WidgetBlockItem } from "../blocks/WidgetBlockItem";
 import React, { memo, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -53,6 +54,7 @@ const BLOCK_TYPE_LABELS: Record<ContentBlock["type"], string> = {
   cta: "Nút CTA",
   quote: "Trích dẫn",
   highlight: "Điểm nhấn",
+  widget: "Widget liên kết",
   ordered_list: "Danh sách số",
 };
 
@@ -435,6 +437,14 @@ function VisualEditorBlockInner({
             onAddChild={handleSectionAddChild}
             onDeleteChild={handleSectionDeleteChild}
             onMoveChild={handleSectionMoveChild}
+          />
+        );
+      case "widget":
+        return (
+          <WidgetBlockItem
+            block={block}
+            showControls={isSelected}
+            onChange={(updated) => onBlockChange(index, updated)}
           />
         );
       case "cta":
