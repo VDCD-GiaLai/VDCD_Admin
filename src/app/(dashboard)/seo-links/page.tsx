@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ImportPanel } from "@/features/articles/seo/ImportPanel";
+import { WidgetConfigPanel } from "@/features/articles/seo/WidgetConfigPanel";
 import { AppButton, Spinner, useToast } from "@/components/ui";
 import { useSeoLinks, type SeoLink } from "@/features/articles/api";
 
@@ -19,7 +22,23 @@ const fold = (s: string) =>
 
 const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
+const TABS = [
+  ["links", "Danh sách link"],
+  ["widget", "Widget theo nhóm"],
+  ["import", "Import nhiều bài"],
+] as const;
+
 export default function SeoLinksPage() {
+  return (
+    <Suspense>
+      <SeoLinks />
+    </Suspense>
+  );
+}
+
+function SeoLinks() {
+  const params = useSearchParams();
+  const [tab, setTab] = useState<string>(params.get("tab") ?? "links");
   const { toast } = useToast();
   const { data, isLoading, isError } = useSeoLinks();
   const [group, setGroup] = useState("");
@@ -66,13 +85,41 @@ export default function SeoLinksPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-text">Link SEO</h1>
-        <p className="text-sm text-text-muted">
-          Bài danh mục SEO đã xuất bản. Không hiện trên menu và danh sách của website, chỉ vào
-          bằng link hoặc từ Google.
-        </p>
+      <div className="flex flex-wrap items-start gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-text">Link SEO</h1>
+          <p className="text-sm text-text-muted">
+            Bài danh mục SEO. Không hiện trên menu và danh sách của website, chỉ vào bằng link hoặc
+            từ Google.
+          </p>
+        </div>
+        <Link
+          href={`/articles/new?category=SEO${group ? `&tags=${encodeURIComponent(group)}` : ""}`}
+          className="ml-auto rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary"
+        >
+          + Thêm bài SEO
+        </Link>
       </div>
+
+      <div className="flex gap-2 border-b border-border" role="tablist">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`px-3 py-2 text-sm font-medium ${tab === key ? "border-b-2 border-primary text-primary" : "text-text-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "widget" && <WidgetConfigPanel initialTag={params.get("tag") ?? ""} />}
+      {tab === "import" && <ImportPanel tags={groups} />}
+      {tab === "links" && (
+        <>
 
       <div className="flex flex-wrap items-center gap-3">
         <select
@@ -147,6 +194,8 @@ export default function SeoLinksPage() {
             </tbody>
           </table>
         </div>
+      )}
+        </>
       )}
     </div>
   );

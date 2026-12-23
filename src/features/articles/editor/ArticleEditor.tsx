@@ -64,12 +64,15 @@ import {
 } from "@/lib/upload";
 import type { SidebarConfig } from "@/types/sidebar-config";
 import type { Article } from "@/types/article";
+import { SeoGroupBar } from "../seo/SeoGroupBar";
 
 type EditorTab = "info" | "blocks" | "reader" | "visual";
 
 export interface ArticleEditorProps {
   mode: "create" | "edit";
   article?: Article;
+  /** Giá trị điền sẵn khi tạo mới, ví dụ bài SEO theo nhóm */
+  initial?: { category?: string; tags?: string };
 }
 
 function resolveDuplicateOrders(
@@ -102,7 +105,7 @@ function resolveDuplicateOrders(
   return newReordered;
 }
 
-export function ArticleEditor({ mode, article }: ArticleEditorProps) {
+export function ArticleEditor({ mode, article, initial }: ArticleEditorProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -198,8 +201,8 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
       excerpt: article?.excerpt || initialParsed.excerpt || "",
       thumbnail: article?.thumbnail ?? null,
       thumbnailFileId: article?.thumbnailFileId ?? null,
-      category: article?.category ?? "",
-      tags: article?.tags ?? "",
+      category: article?.category ?? initial?.category ?? "",
+      tags: article?.tags ?? initial?.tags ?? "",
       projectId: article?.project?.id ?? null,
       programId: article?.program?.id ?? null,
       solutionId: article?.solution?.id ?? null,
@@ -261,6 +264,7 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
   const watchedSlug = useWatch({ control, name: "slug" }) ?? "";
   const watchedOrder = useWatch({ control, name: "order" });
   const watchedCategory = useWatch({ control, name: "category" });
+  const watchedTags = useWatch({ control, name: "tags" });
   const watchedThumbnail = useWatch({ control, name: "thumbnail" });
   const watchedProjectId = useWatch({ control, name: "projectId" });
   const watchedProgramId = useWatch({ control, name: "programId" });
@@ -1614,6 +1618,10 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
         )}
 
         {/* TAB 2: NỘI DUNG (BLOCK EDITOR) */}
+        {watchedCategory === "SEO" && (activeTab === "blocks" || activeTab === "visual") && (
+          <SeoGroupBar tag={watchedTags ?? ""} blocks={currentDocumentContent?.blocks ?? []} />
+        )}
+
         {activeTab === "blocks" && (
           <Card className="border border-border bg-surface shadow-sm">
             <CardContent className="p-5">

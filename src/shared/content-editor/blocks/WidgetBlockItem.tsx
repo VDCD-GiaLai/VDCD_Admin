@@ -193,6 +193,18 @@ export function WidgetBlockItem({
   const keptItems = block.items.filter((i) => i.title || i.url || i.description || i.imageUrl);
   if (!showControls) return <WidgetBlockRenderer block={block} />;
 
+  if (block.id === "seo-group") {
+    return (
+      <div className="space-y-2">
+        <p className="text-xs text-text-muted">
+          Widget dùng chung của nhóm SEO. Kéo để đổi vị trí; nội dung sửa ở Link SEO, mục Widget
+          theo nhóm. Chỉnh trực tiếp ở đây sẽ không được giữ.
+        </p>
+        <WidgetBlockRenderer block={block} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <StyleBar block={block} set={set} />
