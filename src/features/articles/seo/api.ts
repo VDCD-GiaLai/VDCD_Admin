@@ -38,7 +38,7 @@ export const DEFAULT_CONFIG: SeoWidgetConfig = {
   variant: "grid",
   columns: 3,
   showImage: true,
-  position: 30,
+  position: 5,
   solutionSlugs: [],
   programCount: 2,
   newsCount: 3,
