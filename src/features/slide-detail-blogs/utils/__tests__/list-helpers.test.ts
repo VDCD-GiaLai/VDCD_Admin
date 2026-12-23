@@ -261,7 +261,7 @@ describe("Phase 2 — List Block & Fast Editing Unit Tests", () => {
 
   // Schema Validation Tests
   it("Schema validation: validates ListBlock and rejects empty items or items with empty content", async () => {
-    const { listBlockSchema } = await import("../../schema");
+    const { listBlockSchema } = await import("@/shared/content-editor/model/document.schema");
 
     const validListBlock = {
       id: "ls_valid",

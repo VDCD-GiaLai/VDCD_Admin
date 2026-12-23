@@ -22,18 +22,21 @@ import {
   useDeleteSlideDetailBlog,
 } from "@/features/slide-detail-blogs/api";
 import {
+  BlockEditor,
+  BlockFormatToolbar,
+  VisualEditorCanvas,
+  useHtmlShortcuts,
+  DocumentPreviewContainer,
+  DocumentUploadProvider,
+} from "@/shared/content-editor";
+import {
   slideDetailBlogSchema,
   type SlideDetailBlogFormData,
 } from "@/features/slide-detail-blogs/schema";
-import { BlockEditor, BlockFormatToolbar } from "@/features/slide-detail-blogs/components/BlockEditor";
-import { BlogPreviewContainer } from "@/features/slide-detail-blogs/components/BlogPreview";
-import { VisualEditorCanvas } from "@/features/slide-detail-blogs/components/VisualEditor";
 import { BlogExportModal } from "@/features/slide-detail-blogs/components/ExportModal";
-import { useHtmlShortcuts } from "@/features/slide-detail-blogs/hooks/useHtmlShortcuts";
 import { uploadImage, slugifyVietnamese, deleteUploadedImage, type UploadResult, validateMediaFile, MEDIA_ACCEPT, isVideoFile } from "@/lib/upload";
 import { ApiError } from "@/lib/api-client";
 import { ImagePickerModal, type ImagePickerResult, SidebarConfigPanel } from "@/components/shared";
-import { SlideDetailBlogUploadProvider } from "@/features/slide-detail-blogs/context/SlideDetailBlogUploadContext";
 import { FloatingSaveBar } from "@/components/shared";
 import { usePermission } from "@/hooks/usePermission";
 import type { SlideDetailBlogContent, SlideDetailBlogBlock, HeroMeta } from "@/types/slide-detail-blog";
@@ -636,7 +639,7 @@ export default function EditSlideDetailBlogPage() {
   }
 
   return (
-    <SlideDetailBlogUploadProvider
+    <DocumentUploadProvider folder="slide-detail-blog"
       subfolder={currentSubfolder}
       onGalleryFileSelect={handleGalleryFileSelect}
     >
@@ -753,7 +756,8 @@ export default function EditSlideDetailBlogPage() {
 
         {/* 2. Reader View Tab (Pure Read-Only) */}
         {activeTab === "reader" && (
-          <BlogPreviewContainer
+          <DocumentPreviewContainer
+            urlPrefix="vdcd.vn/slides/"
             title={previewTitle ?? ""}
             subtitle={previewSubtitle}
             excerpt={previewExcerpt}
@@ -1377,6 +1381,6 @@ export default function EditSlideDetailBlogPage() {
           </AppButton>
         </FloatingSaveBar>
       </div>
-    </SlideDetailBlogUploadProvider>
+    </DocumentUploadProvider>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DropdownSelect, FormInput } from "@/components/ui";
+import { ContentPickerModal } from "./ContentPickerModal";
 import type {
   SidebarConfig,
   SidebarWidgetConfig,
@@ -64,6 +65,7 @@ export function SidebarConfigPanel({
   slides = [],
 }: SidebarConfigPanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const [pickingIndex, setPickingIndex] = useState<number | null>(null);
 
   const config: SidebarConfig = value ?? { mode: "auto" };
   const isCustom = config.mode === "custom";
@@ -237,7 +239,6 @@ export function SidebarConfigPanel({
                       />
                     </div>
 
-                    {/* Multi-select items */}
                     {items.length > 0 && (
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold text-text">
@@ -246,58 +247,53 @@ export function SidebarConfigPanel({
                             (bỏ trống = tự động)
                           </span>
                         </label>
-                        <div className="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto rounded-md border border-border p-2 bg-surface">
-                          {items.map((item) => {
-                            const slug = item.slug || item.id;
-                            const isSelected = selectedSlugs.includes(slug);
-                            return (
-                              <label
-                                key={item.id}
-                                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs cursor-pointer transition-all border ${
-                                  isSelected
-                                    ? "bg-primary/10 border-primary/30 text-primary font-medium"
-                                    : "bg-surface border-border text-text-muted hover:border-primary/20"
-                                }`}
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border p-2 bg-surface">
+                          {selectedSlugs.map((slug) => (
+                            <span
+                              key={slug}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                            >
+                              {items.find((item) => (item.slug || item.id) === slug)?.title ?? slug}
+                              <button
+                                type="button"
+                                aria-label={`Bỏ ${slug}`}
+                                onClick={() =>
+                                  updateWidget(idx, { itemSlugs: selectedSlugs.filter((s) => s !== slug) })
+                                }
                               >
-                                <input
-                                  type="checkbox"
-                                  checked={isSelected}
-                                  onChange={() => {
-                                    const newSlugs = isSelected
-                                      ? selectedSlugs.filter((s) => s !== slug)
-                                      : [...selectedSlugs, slug];
-                                    updateWidget(idx, { itemSlugs: newSlugs });
-                                  }}
-                                  className="sr-only"
-                                />
-                                <span
-                                  className={`w-3 h-3 rounded border flex items-center justify-center ${
-                                    isSelected
-                                      ? "bg-primary border-primary"
-                                      : "border-border"
-                                  }`}
-                                >
-                                  {isSelected && (
-                                    <svg
-                                      className="w-2 h-2 text-white"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                      strokeWidth={3}
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M5 13l4 4L19 7"
-                                      />
-                                    </svg>
-                                  )}
-                                </span>
-                                {item.title}
-                              </label>
-                            );
-                          })}
+                                ✕
+                              </button>
+                            </span>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => setPickingIndex(idx)}
+                            className="rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary"
+                          >
+                            Chọn nội dung
+                          </button>
                         </div>
+                        {pickingIndex === idx && (
+                          <ContentPickerModal
+                            multiple
+                            types={[widget.type]}
+                            selectedKeys={items
+                              .filter((item) => selectedSlugs.includes(item.slug || item.id))
+                              .map((item) => `${widget.type}:${item.id}`)}
+                            // Giữ nguyên phạm vi trang cha đưa vào (ví dụ loại bài đang sửa).
+                            filter={(content) => items.some((item) => item.id === content.id)}
+                            onClose={() => setPickingIndex(null)}
+                            onConfirm={(picked) =>
+                              updateWidget(idx, {
+                                itemSlugs: [
+                                  // Slug không còn trong danh sách thì giữ lại, không tự xoá.
+                                  ...selectedSlugs.filter((slug) => !items.some((item) => (item.slug || item.id) === slug)),
+                                  ...picked.map((content) => content.slug || content.id),
+                                ],
+                              })
+                            }
+                          />
+                        )}
                       </div>
                     )}
                   </div>

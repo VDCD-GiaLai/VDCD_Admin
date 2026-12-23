@@ -268,6 +268,16 @@ export function ListBlockRenderer({
     onItemsChange(parsedItems);
   }, [onItemsChange]);
 
+  // Tab / Shift+Tab: thụt vào hoặc lùi ra một cấp (mang từ trình soạn Slide cũ).
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      if (typeof document.execCommand === "function") {
+        document.execCommand(e.shiftKey ? "outdent" : "indent");
+      }
+    }
+  }, []);
+
   const handlePaste = useCallback(
     (e: React.ClipboardEvent) => {
       if (!editable) return;
@@ -331,7 +341,9 @@ export function ListBlockRenderer({
     return (
       <ListTag
         ref={listRef as React.RefObject<HTMLUListElement & HTMLOListElement>}
-        className="blog-preview-list ve-editable-list"
+        className="blog-preview-list ve-editable ve-editable-list"
+        onKeyDown={handleKeyDown}
+        data-placeholder="Nhập nội dung danh sách..."
         style={listContainerStyle}
         contentEditable
         suppressContentEditableWarning

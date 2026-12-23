@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import React, { useState, useEffect, useMemo, useCallback, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray, useWatch, type FieldErrors } from "react-hook-form";
@@ -275,6 +276,7 @@ export function ProjectEditor({ mode, project }: ProjectEditorProps) {
   const watchedFieldId = useWatch({ control, name: "fieldId" });
   const watchedOverview = useWatch({ control, name: "overview" }) ?? "";
   const watchedChallenge = useWatch({ control, name: "challenge" }) ?? "";
+  const watchedNextProjectSlug = useWatch({ control, name: "nextProjectSlug" }) ?? "";
   const rawWatchedContent = useWatch({ control, name: "content" });
   const watchedSidebarConfig = useWatch({ control, name: "sidebarConfig" as never }) as SidebarConfig | null | undefined;
 
@@ -1015,7 +1017,6 @@ export function ProjectEditor({ mode, project }: ProjectEditorProps) {
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending || publishMutation.isPending;
-  const otherProjects = projectsData?.items?.filter((p) => p.id !== project?.id) ?? [];
 
   return (
     <DocumentUploadProvider
@@ -1650,18 +1651,16 @@ export function ProjectEditor({ mode, project }: ProjectEditorProps) {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-5">
-                    <select
-                      className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text"
-                      {...register("nextProjectSlug")}
-                      defaultValue=""
-                    >
-                      <option value="">— Không chọn —</option>
-                      {otherProjects.map((p) => (
-                        <option key={p.id} value={p.slug}>
-                          {p.title}
-                        </option>
-                      ))}
-                    </select>
+                    <ContentPickerField
+                      type="projects"
+                      valueKey="slug"
+                      value={watchedNextProjectSlug}
+                      placeholder="— Không chọn —"
+                      filter={(content) => content.id !== project?.id}
+                      onChange={(val) =>
+                        setValue("nextProjectSlug", val, { shouldDirty: true })
+                      }
+                    />
                   </CardContent>
                 </Card>
 

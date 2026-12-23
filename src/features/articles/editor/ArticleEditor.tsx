@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import React, { useState, useEffect, useMemo, useCallback, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
@@ -10,7 +11,6 @@ import {
   FormTextarea,
   AppButton,
   useToast,
-  DropdownSelect,
   Modal,
   ModalContent,
   ModalHeader,
@@ -1253,19 +1253,12 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
                         <label className="mb-1.5 block text-xs font-semibold text-text">
                           Dự án liên kết (Project)
                         </label>
-                        <DropdownSelect
+                        <ContentPickerField
+                          type="projects"
                           value={watchedProjectId || ""}
                           onChange={(val) =>
                             setValue("projectId", val || null, { shouldDirty: true })
                           }
-                          placeholder="— Không liên kết —"
-                          options={[
-                            { value: "", label: "— Không liên kết —" },
-                            ...(projectsData?.items?.map((p) => ({
-                              value: p.id,
-                              label: p.title,
-                            })) ?? []),
-                          ]}
                         />
                       </div>
 
@@ -1273,19 +1266,12 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
                         <label className="mb-1.5 block text-xs font-semibold text-text">
                           Chương trình liên kết (Program)
                         </label>
-                        <DropdownSelect
+                        <ContentPickerField
+                          type="programs"
                           value={watchedProgramId || ""}
                           onChange={(val) =>
                             setValue("programId", val || null, { shouldDirty: true })
                           }
-                          placeholder="— Không liên kết —"
-                          options={[
-                            { value: "", label: "— Không liên kết —" },
-                            ...(programsData?.items?.map((p) => ({
-                              value: p.id,
-                              label: p.title,
-                            })) ?? []),
-                          ]}
                         />
                       </div>
 
@@ -1293,19 +1279,12 @@ export function ArticleEditor({ mode, article }: ArticleEditorProps) {
                         <label className="mb-1.5 block text-xs font-semibold text-text">
                           Giải pháp liên kết (Solution)
                         </label>
-                        <DropdownSelect
+                        <ContentPickerField
+                          type="solutions"
                           value={watchedSolutionId || ""}
                           onChange={(val) =>
                             setValue("solutionId", val || null, { shouldDirty: true })
                           }
-                          placeholder="— Không liên kết —"
-                          options={[
-                            { value: "", label: "— Không liên kết —" },
-                            ...(solutionsData?.items?.map((s) => ({
-                              value: s.id,
-                              label: s.title,
-                            })) ?? []),
-                          ]}
                         />
                       </div>
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { createWidgetBlock } from "../model/block-factory";
 import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback, useEffect, useRef, useMemo, Fragment } from "react";
 import {
@@ -167,6 +168,8 @@ function createDefaultBlock(
     }
     case "cta":
       return { id, type: "cta", label: "Liên hệ tư vấn", url: "/lien-he" };
+    case "widget":
+      return createWidgetBlock({ id });
     default:
       return { id, type: "paragraph", text: "" };
   }
@@ -383,6 +386,9 @@ export function VisualEditorCanvas({
       const original = blocks[index];
       const clone: SlideDetailBlogBlock = JSON.parse(JSON.stringify(original));
       clone.id = generateBlockId();
+      if (clone.type === "widget") {
+        clone.items = clone.items.map((item) => ({ ...item, id: generateBlockId() }));
+      }
       // Also regenerate IDs for section children
       if (clone.type === "section") {
         clone.children = clone.children.map((child) => ({

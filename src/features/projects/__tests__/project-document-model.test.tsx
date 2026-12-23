@@ -8,7 +8,6 @@ import {
   type ContentDocument,
   type Block,
 } from "@/shared/content-editor";
-import { BlogContentRenderer } from "@/features/slide-detail-blogs/components/BlogPreview/BlogContentRenderer";
 
 // Mock useToast from @/components/ui
 const mockToast = vi.fn();
@@ -163,8 +162,8 @@ describe("Phase 02: Shared Document Model for Project", () => {
     expect(screen.getByText("Xem hồ sơ kỹ thuật chi tiết")).toBeInTheDocument();
   });
 
-  it("should parse and render Project content directly by Slide Detail Blog BlogContentRenderer", () => {
-    render(<BlogContentRenderer blocks={sampleProjectContent.blocks} />);
+  it("should parse and render Project content directly by Slide Detail Blog DocumentContentRenderer", () => {
+    render(<DocumentContentRenderer blocks={sampleProjectContent.blocks} />);
 
     expect(screen.getByText("Thách thức & Hiện trạng dự án")).toBeInTheDocument();
     expect(screen.getByText("Hình ảnh góc rộng flycam quét hiện trạng")).toBeInTheDocument();

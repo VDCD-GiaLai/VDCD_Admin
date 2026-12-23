@@ -7,6 +7,7 @@ import type {
   CtaBlock,
   QuoteBlock,
   HighlightBlock,
+  WidgetBlock,
   DocumentContent,
   ListType,
   ListStyle,
@@ -156,6 +157,23 @@ export function createHighlightBlock(options?: {
     text: options?.text ?? "",
     style: options?.style,
     ...(options?.fontSize ? { fontSize: options.fontSize } : {}),
+  };
+}
+
+export function createWidgetBlock(options?: { id?: string }): WidgetBlock {
+  return {
+    id: options?.id ?? generateId("blk_w"),
+    type: "widget",
+    kicker: "Xem tiếp",
+    title: "Nội dung liên quan",
+    variant: "list",
+    background: "white",
+    tone: "light",
+    accent: "red",
+    radius: "soft",
+    showImage: true,
+    columns: 3,
+    items: [{ id: generateId("wi"), title: "", url: "" }],
   };
 }
 

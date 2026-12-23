@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WIDGET_COLORS, WIDGET_VARIANTS } from "@/types/slide-detail-blog";
 import type { ListItem } from "./document.types";
 
 // ─── Spacing Schema ──────────────────────────────────────────
@@ -197,6 +198,41 @@ export const highlightBlockSchema = z.object({
   spacing: blockSpacingSchema,
 });
 
+const widgetUrl = /^(https?:\/\/|\/|mailto:|tel:)/i;
+
+export const widgetBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal("widget"),
+  kicker: z.string().optional(),
+  title: z.string().optional(),
+  variant: z.enum(WIDGET_VARIANTS),
+  background: z.union([
+    z.enum(["white", "none", ...WIDGET_COLORS]),
+    z.string().regex(/^#[0-9a-f]{6}$/i, "Mã màu nền không hợp lệ"),
+  ]),
+  tone: z.enum(["light", "solid"]),
+  accent: z.enum(WIDGET_COLORS),
+  radius: z.enum(["soft", "square"]),
+  showImage: z.boolean(),
+  columns: z.number().int().min(1).max(5),
+  items: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string().trim().min(1, "Widget: tiêu đề mục không được để trống"),
+        description: z.string().optional(),
+        url: z.string().regex(widgetUrl, 'Widget: đường dẫn mục phải bắt đầu bằng "/" hoặc "http(s)://"'),
+        imageUrl: z
+          .string()
+          .refine((v) => v === "" || widgetUrl.test(v), 'Widget: đường dẫn ảnh phải bắt đầu bằng "/" hoặc "http(s)://"')
+          .optional(),
+      }),
+    )
+    .min(1, "Widget phải có ít nhất 1 mục")
+    .max(20, "Widget tối đa 20 mục"),
+  spacing: blockSpacingSchema,
+});
+
 export const orderedListBlockSchema = listBlockSchema.extend({
   type: z.literal("ordered_list"),
 });
@@ -211,6 +247,7 @@ export const contentBlockSchema = z.discriminatedUnion("type", [
   ctaBlockSchema,
   quoteBlockSchema,
   highlightBlockSchema,
+  widgetBlockSchema,
 ]);
 
 export const heroMetaSchema = z

@@ -219,6 +219,40 @@ export interface HighlightBlock {
   spacing?: BlockSpacing;
 }
 
+export const WIDGET_VARIANTS = [
+  "list", "grid", "spot", "steps", "cover", "slide", "compact", "zigzag",
+] as const;
+export const WIDGET_COLORS = [
+  "red", "orange", "yellow", "green", "teal", "blue",
+  "navy", "purple", "pink", "gray", "black",
+] as const;
+export type WidgetColor = (typeof WIDGET_COLORS)[number];
+
+export interface WidgetItem {
+  id: string;
+  title: string;
+  description?: string;
+  url: string;
+  imageUrl?: string;
+}
+
+export interface WidgetBlock {
+  id: string;
+  type: "widget";
+  kicker?: string;
+  title?: string;
+  variant: (typeof WIDGET_VARIANTS)[number];
+  /** "white" | "none" | WidgetColor | mã #rrggbb */
+  background: string;
+  tone: "light" | "solid";
+  accent: WidgetColor;
+  radius: "soft" | "square";
+  showImage: boolean;
+  columns: number;
+  items: WidgetItem[];
+  spacing?: BlockSpacing;
+}
+
 export interface OrderedListBlock extends Omit<ListBlock, "type"> {
   type: "ordered_list";
 }
@@ -232,7 +266,8 @@ export type SlideDetailBlogBlock =
   | SectionBlock
   | CtaBlock
   | QuoteBlock
-  | HighlightBlock;
+  | HighlightBlock
+  | WidgetBlock;
 
 
 export type HeroPlacement = "above_title" | "between_title_desc" | "below_desc";

@@ -117,6 +117,7 @@ const BLOCK_TYPE_LABELS: Record<SlideDetailBlogBlock["type"], string> = {
   cta: "Nút CTA",
   quote: "Trích dẫn",
   highlight: "Điểm nhấn",
+  widget: "Widget liên kết",
   ordered_list: "Danh sách số",
 };
 

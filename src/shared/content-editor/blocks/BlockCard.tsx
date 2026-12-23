@@ -5,6 +5,7 @@ import { ImageBlockItem } from "./ImageBlockItem";
 import { ListBlockItem } from "./ListBlockItem";
 import { SectionBlockItem } from "./SectionBlockItem";
 import { CtaBlockItem } from "./CtaBlockItem";
+import { WidgetBlockItem } from "./WidgetBlockItem";
 import { BlockFormatToolbar } from "./BlockFormatToolbar";
 import { useHtmlShortcuts } from "../paste/useHtmlShortcuts";
 import {
@@ -68,6 +69,8 @@ export function BlockCard({
         return { label: "Trích dẫn (Quote)", badgeColor: "bg-indigo-50 text-indigo-700 border-indigo-200" };
       case "highlight":
         return { label: "Điểm nhấn (Highlight)", badgeColor: "bg-yellow-50 text-yellow-700 border-yellow-200" };
+      case "widget":
+        return { label: "Widget liên kết", badgeColor: "bg-teal-50 text-teal-700 border-teal-200" };
     }
   };
 
@@ -101,6 +104,8 @@ export function BlockCard({
         return `"${block.text || "(Trống)"}"`;
       case "highlight":
         return block.text || "(Trống)";
+      case "widget":
+        return `${block.title || "Widget"} • ${block.items.length} mục`;
     }
   };
 
@@ -260,6 +265,9 @@ export function BlockCard({
               block={block as QuoteBlock}
               onChange={onChange}
             />
+          )}
+          {block.type === "widget" && (
+            <WidgetBlockItem block={block} onChange={onChange} />
           )}
           {block.type === "highlight" && (
             <HighlightBlockItem

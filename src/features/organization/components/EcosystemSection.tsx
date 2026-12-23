@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import React, { useState } from "react";
 import type {
   UseFormRegister,
@@ -30,7 +31,6 @@ import {
   FormInput,
   FormTextarea,
   AppButton,
-  DropdownSelect,
 } from "@/components/ui";
 import { useToast } from "@/components/ui";
 import { ImagePickerModal } from "@/components/shared";
@@ -162,10 +162,6 @@ export function EcosystemSection({
 
   const { data: solutionsData } = useSolutions({ limit: 100 });
   const solutions = solutionsData?.items ?? [];
-  const solutionOptions = solutions.map((s) => ({
-    value: s.slug,
-    label: s.title,
-  }));
 
   const handleLoadMembers = () => {
     const found = MEMBER_SLUGS.map((slug) =>
@@ -369,13 +365,13 @@ export function EcosystemSection({
                                 <p className="mb-1 text-xs font-medium text-text">
                                   Lấy nội dung từ bài Giải pháp
                                 </p>
-                                <DropdownSelect
+                                <ContentPickerField
+                                  type="solutions"
+                                  valueKey="slug"
                                   value={article?.slug ?? ""}
-                                  onChange={(slug) =>
-                                    handlePickSolution(index, slug)
-                                  }
-                                  options={solutionOptions}
                                   placeholder="Chọn bài viết..."
+                                  clearable={false}
+                                  onChange={(slug) => handlePickSolution(index, slug)}
                                 />
                               </div>
                               <div className="md:col-span-5">
