@@ -5,6 +5,8 @@ import type { PaginatedData } from "@/types/api";
 import type { ArticleFormData } from "./schema";
 import { serializeArticlePayload } from "./utils/article-content";
 
+export type SeoLink = Pick<Article, "id" | "title" | "slug" | "tags">;
+
 export const articleKeys = {
   all: ["articles"] as const,
   list: (filters?: ArticleFilters) =>
@@ -44,9 +46,18 @@ export function useArticles(filters?: ArticleFilters) {
 }
 
 export function useArticle(id: string) {
-  const { data: articlesData, ...rest } = useArticles({ limit: 100 });
-  const article = articlesData?.items?.find((a) => a.id === id);
-  return { data: article, ...rest };
+  return useQuery<Article>({
+    queryKey: articleKeys.detail(id),
+    queryFn: () => clientFetch<Article>(`/api/articles/admin/${id}`),
+  });
+}
+
+/** Link các bài SEO đã xuất bản */
+export function useSeoLinks() {
+  return useQuery<SeoLink[]>({
+    queryKey: [...articleKeys.all, "seo-links"],
+    queryFn: () => clientFetch<SeoLink[]>("/api/articles/seo-links"),
+  });
 }
 
 export function useCreateArticle() {

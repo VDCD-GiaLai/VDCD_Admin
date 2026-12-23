@@ -101,6 +101,12 @@ const MENU_ITEMS: MenuItem[] = [
         icon: <FileTextIcon />,
       },
       {
+        label: "Link SEO",
+        href: "/seo-links",
+        roles: ["superadmin", "editor"],
+        icon: <FileTextIcon />,
+      },
+      {
         label: "Tuyển dụng",
         href: "/jobs",
         roles: ["superadmin", "editor"],

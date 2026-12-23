@@ -257,6 +257,14 @@ export interface OrderedListBlock extends Omit<ListBlock, "type"> {
   type: "ordered_list";
 }
 
+export interface TableBlock {
+  id: string;
+  type: "table";
+  /** text là HTML nội dòng */
+  rows: { text: string; header?: boolean }[][];
+  spacing?: BlockSpacing;
+}
+
 export type SlideDetailBlogBlock =
   | HeadingBlock
   | ParagraphBlock
@@ -267,7 +275,8 @@ export type SlideDetailBlogBlock =
   | CtaBlock
   | QuoteBlock
   | HighlightBlock
-  | WidgetBlock;
+  | WidgetBlock
+  | TableBlock;
 
 
 export type HeroPlacement = "above_title" | "between_title_desc" | "below_desc";
