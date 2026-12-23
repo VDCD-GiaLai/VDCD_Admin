@@ -1,5 +1,6 @@
 "use client";
 
+import { TableBlockItem } from "../blocks/TableBlockItem";
 import { WidgetBlockItem } from "../blocks/WidgetBlockItem";
 import React, { memo, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -55,6 +56,7 @@ const BLOCK_TYPE_LABELS: Record<ContentBlock["type"], string> = {
   quote: "Trích dẫn",
   highlight: "Điểm nhấn",
   widget: "Widget liên kết",
+  table: "Bảng",
   ordered_list: "Danh sách số",
 };
 
@@ -439,6 +441,8 @@ function VisualEditorBlockInner({
             onMoveChild={handleSectionMoveChild}
           />
         );
+      case "table":
+        return <TableBlockItem block={block} onChange={(updated) => onBlockChange(index, updated)} />;
       case "widget":
         return (
           <WidgetBlockItem

@@ -106,6 +106,29 @@ export function DocumentContentRenderer(props: DocumentContentRendererProps) {
                 />
               );
             }
+            case "table":
+              return (
+                <div className="my-4 overflow-x-auto">
+                  <table className="w-full border-collapse text-sm">
+                    <tbody>
+                      {block.rows.map((row, r) => (
+                        <tr key={r}>
+                          {row.map((cell, c) => {
+                            const Cell = cell.header ? "th" : "td";
+                            return (
+                              <Cell
+                                key={c}
+                                className="border border-border p-2 text-left align-top"
+                                dangerouslySetInnerHTML={{ __html: cell.text }}
+                              />
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
             case "widget":
               return <WidgetBlockRenderer block={block} />;
             case "section":

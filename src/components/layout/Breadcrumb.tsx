@@ -22,6 +22,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   slides: "Slide",
   "slide-detail-blogs": "Bài viết Slide",
   "page-banners": "Page Banner",
+  "seo-links": "Link SEO",
   provinces: "Tỉnh thành",
   partners: "Đối tác",
   leads: "Ứng viên",

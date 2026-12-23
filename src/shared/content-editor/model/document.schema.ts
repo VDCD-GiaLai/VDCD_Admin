@@ -233,6 +233,16 @@ export const widgetBlockSchema = z.object({
   spacing: blockSpacingSchema,
 });
 
+export const tableBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal("table"),
+  rows: z
+    .array(z.array(z.object({ text: z.string(), header: z.boolean().optional() })).min(1).max(10))
+    .min(1)
+    .max(100),
+  spacing: blockSpacingSchema,
+});
+
 export const orderedListBlockSchema = listBlockSchema.extend({
   type: z.literal("ordered_list"),
 });
@@ -248,6 +258,7 @@ export const contentBlockSchema = z.discriminatedUnion("type", [
   quoteBlockSchema,
   highlightBlockSchema,
   widgetBlockSchema,
+  tableBlockSchema,
 ]);
 
 export const heroMetaSchema = z
