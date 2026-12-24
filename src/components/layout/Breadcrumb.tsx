@@ -27,6 +27,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   partners: "Đối tác",
   leads: "Ứng viên",
   "admin-users": "Quản lý Admin",
+  "audit-logs": "Lịch sử thao tác",
   profile: "Hồ sơ cá nhân",
   new: "Tạo mới",
   units: "Đơn vị thành viên",

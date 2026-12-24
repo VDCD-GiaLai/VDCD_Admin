@@ -197,8 +197,14 @@ const MENU_ITEMS: MenuItem[] = [
       {
         label: "Cấu hình hệ thống",
         href: "/settings",
-        roles: ["superadmin", "editor"],
+        roles: ["superadmin"],
         icon: <SettingsGearIcon />,
+      },
+      {
+        label: "Lịch sử thao tác",
+        href: "/audit-logs",
+        roles: ["superadmin"],
+        icon: <FileTextIcon />,
       },
     ],
   },

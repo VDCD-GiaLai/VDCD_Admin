@@ -230,4 +230,6 @@ NODE_ENV=development
 | 2026-07-29 | Add `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities` | Drag-and-drop reorder for Partner/Slide ordering. Lightweight, accessible, React-first — approved by user |
 | 2026-07-29 | Generic catch-all BFF proxy `[...path]/route.ts` | One route file for all non-auth API proxy instead of dozens of per-endpoint files. Auth routes remain separate — approved by user |
 
+| 2026-12-24 | Xoá nội dung chỉ superadmin (slide, đối tác, page banner); cấu hình hệ thống chỉ superadmin; thêm lịch sử thao tác `/audit-logs` có khôi phục | Khớp giao diện với backend trước khi chia tài khoản - user duyệt |
+
 > Any future architecture changes must add a row to this table with rationale.
