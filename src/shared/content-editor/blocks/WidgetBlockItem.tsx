@@ -148,6 +148,12 @@ function StyleBar({ block, set }: { block: WidgetBlock; set: (patch: Partial<Wid
         disabled={!COLUMN_VARIANTS.includes(block.variant)}
       />
       <Choices
+        label="Canh"
+        value={block.align ?? "left"}
+        options={[["left", "Trái"], ["center", "Giữa"]]}
+        onSelect={(align) => set({ align })}
+      />
+      <Choices
         label="Màu chữ nhấn"
         value={block.accent}
         options={WIDGET_COLORS.map((c) => [c, COLORS[c].label])}

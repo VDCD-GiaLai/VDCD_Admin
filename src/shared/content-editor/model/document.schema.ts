@@ -215,6 +215,7 @@ export const widgetBlockSchema = z.object({
   radius: z.enum(["soft", "square"]),
   showImage: z.boolean(),
   columns: z.number().int().min(1).max(5),
+  align: z.enum(["left", "center"]).optional(),
   items: z
     .array(
       z.object({

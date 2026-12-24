@@ -249,6 +249,8 @@ export interface WidgetBlock {
   radius: "soft" | "square";
   showImage: boolean;
   columns: number;
+  /** Không có = canh trái */
+  align?: "left" | "center";
   items: WidgetItem[];
   spacing?: BlockSpacing;
 }
