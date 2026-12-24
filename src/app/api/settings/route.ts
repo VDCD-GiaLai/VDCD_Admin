@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile, writeFile } from "fs/promises";
 import { resolve } from "path";
+import { requireRole } from "@/lib/require-role";
 
 /**
  * Editable environment variables.
@@ -104,6 +105,9 @@ async function updateEnvFile(updates: Record<string, string>): Promise<void> {
  * GET /api/settings — returns editable settings with masked values
  */
 export async function GET() {
+  const denied = await requireRole("superadmin");
+  if (denied) return denied;
+
   const env = await parseEnvFile();
 
   const settings = EDITABLE_KEYS.map((key) => {
@@ -125,6 +129,9 @@ export async function GET() {
  * PATCH /api/settings — update one or more settings
  */
 export async function PATCH(request: NextRequest) {
+  const denied = await requireRole("superadmin");
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const updates: Record<string, string> = {};
@@ -171,6 +178,9 @@ export async function PATCH(request: NextRequest) {
  * POST /api/settings — test connection for a specific key (e.g. GEMINI_API_KEY)
  */
 export async function POST(request: NextRequest) {
+  const denied = await requireRole("superadmin");
+  if (denied) return denied;
+
   try {
     const { key, value } = await request.json();
     if (key === "GEMINI_API_KEY") {

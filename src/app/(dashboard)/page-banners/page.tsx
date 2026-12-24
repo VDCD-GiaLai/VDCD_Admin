@@ -32,12 +32,8 @@ export default function PageBannersPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const hasWildcard = usePermission("page-banners:*");
-  const hasCreate = usePermission("page-banners:create");
-  const hasDelete = usePermission("page-banners:delete");
-
-  const canCreate = hasWildcard || hasCreate;
-  const canDelete = hasWildcard || hasDelete;
+  const canCreate = usePermission("page-banners:create");
+  const canDelete = usePermission("page-banners:delete");
 
   const { data: banners, isLoading } = usePageBanners();
   const deleteMutation = useDeletePageBanner();

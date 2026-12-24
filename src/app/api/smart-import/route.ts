@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireRole } from "@/lib/require-role";
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
@@ -32,6 +33,9 @@ Quy tắc:
 `;
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole("superadmin", "editor");
+  if (denied) return denied;
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

@@ -10,9 +10,10 @@ export const PERMISSIONS: Record<AdminRole, readonly string[]> = {
   superadmin: ["*"],
   editor: [
     "organization:update",
-    "slides:*",
+    "slides:*:except-delete",
     "slide-detail-blogs:*:except-delete",
-    "partners:*",
+    "page-banners:*:except-delete",
+    "partners:*:except-delete",
     "operation-fields:create",
     "operation-fields:update",
     "programs:*:except-delete",
@@ -23,6 +24,8 @@ export const PERMISSIONS: Record<AdminRole, readonly string[]> = {
     "jobs:*:except-delete",
     "leads:read",
     "leads:update-status",
+    "contacts:read",
+    "contacts:update-status",
   ],
   viewer: [
     "*:read",
