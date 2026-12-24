@@ -85,6 +85,20 @@
 .vw[data-variant=zigzag] .vw-thumb{width:42%;aspect-ratio:16/10}
 .vw[data-variant=zigzag] .vw-body{flex:1}
 
+/* Một mục duy nhất, canh trái: thẻ nằm ngang để ảnh không phóng quá to */
+.vw[data-count="1"][data-align=left]:is([data-variant=grid],[data-variant=slide],[data-variant=spot]) .vw-item{flex-direction:row;align-items:center;gap:18px}
+.vw[data-count="1"][data-align=left]:is([data-variant=grid],[data-variant=slide],[data-variant=spot]) .vw-thumb{width:42%;flex:none}
+.vw[data-count="1"][data-variant=spot] .vw-items{grid-template-columns:1fr}
+
+/* Canh giữa: thẻ giữ đúng bề rộng theo số cột, hàng thiếu nằm giữa */
+.vw[data-align=center] .vw-head{text-align:center}
+.vw[data-align=center]:is([data-variant=grid],[data-variant=cover],[data-variant=compact]) .vw-items{--gx:12px;display:flex;flex-wrap:wrap;justify-content:center}
+.vw[data-align=center][data-variant=compact] .vw-items{--gx:24px}
+.vw[data-align=center]:is([data-variant=grid],[data-variant=cover],[data-variant=compact]) .vw-item{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gx)) / var(--cols))}
+.vw[data-align=center][data-variant=slide] .vw-items{justify-content:safe center}
+.vw[data-align=center]:is([data-variant=list],[data-variant=steps]) .vw-items{width:fit-content;max-width:100%;margin-inline:auto}
+.vw[data-align=center][data-count="1"][data-variant=spot] .vw-items{width:60%;margin-inline:auto}
+
 @container (max-width:720px){
   .vw[data-columns="4"] .vw-items,.vw[data-columns="5"] .vw-items{--cols:3}
 }
@@ -93,4 +107,8 @@
   .vw .vw-item:first-child{grid-row:auto}
   .vw[data-variant=list] .vw-thumb{width:72px;height:56px}
   .vw[data-variant=slide] .vw-item{flex-basis:75%}
+  .vw[data-align][data-count]:not([data-variant=slide]) .vw-item{flex-basis:100%}
+  .vw[data-count="1"][data-align=left]:is([data-variant=grid],[data-variant=slide],[data-variant=spot]) .vw-item{flex-direction:column;align-items:stretch}
+  .vw[data-count="1"][data-align=left]:is([data-variant=grid],[data-variant=slide],[data-variant=spot]) .vw-thumb{width:100%}
+  .vw[data-align=center][data-count="1"][data-variant=spot] .vw-items{width:100%}
 }
