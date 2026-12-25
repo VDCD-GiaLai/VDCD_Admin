@@ -4,104 +4,103 @@ import { useState } from "react";
 import { AppButton, Badge, useToast } from "@/components/ui";
 import { DataTable, TablePagination } from "@/components/shared";
 import type { ColumnDef } from "@/components/shared";
-import { useAuditLogs, useRestoreAuditLog, type AuditLog } from "@/features/audit-logs/api";
-
-const ACTIONS = {
-  create: { label: "Tạo", color: "success" },
-  update: { label: "Sửa", color: "warning" },
-  delete: { label: "Xoá", color: "danger" },
-} as const;
-
-const RESOURCES: Record<string, string> = {
-  articles: "Tin tức",
-  programs: "Hoạt động",
-  solutions: "Giải pháp",
-  projects: "Dự án",
-  "project-images": "Ảnh dự án",
-  slides: "Slide",
-  "slide-detail-blogs": "Bài viết slide",
-  partners: "Đối tác",
-  "page-banners": "Page banner",
-  provinces: "Tỉnh thành",
-  "operation-fields": "Lĩnh vực",
-  jobs: "Tuyển dụng",
-  leads: "Ứng viên",
-  contacts: "Liên hệ",
-  users: "Tài khoản",
-  upload: "Thư viện ảnh",
-  organization: "Về chúng tôi",
-  "mega-menu": "Mega menu",
-  auth: "Hồ sơ cá nhân",
-};
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@/components/ui";
+import { useAuditLogs, useRevertAuditLog, type AuditLog } from "@/features/audit-logs/api";
+import { AuditDetailModal } from "@/features/audit-logs/components/AuditDetailModal";
+import { ACTIONS, RESOURCES } from "@/features/audit-logs/labels";
 
 export default function AuditLogsPage() {
   const { toast } = useToast();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const { data, isLoading, error } = useAuditLogs(page, limit);
-  const restore = useRestoreAuditLog();
+  const revert = useRevertAuditLog();
+  const [detail, setDetail] = useState<AuditLog | null>(null);
+  const [conflict, setConflict] = useState<{ log: AuditLog; message: string } | null>(null);
 
-  const handleRestore = (log: AuditLog) => {
-    restore.mutate(log.id, {
-      onSuccess: () =>
-        toast({ title: "Đã khôi phục", description: log.label ?? "", color: "success" }),
-      onError: (err) =>
-        toast({ title: "Không khôi phục được", description: String(err.message), color: "danger" }),
-    });
+  const handleRevert = (log: AuditLog, force = false) => {
+    revert.mutate(
+      { log, force },
+      {
+        onSuccess: () => {
+          setConflict(null);
+          toast({ title: "Đã hoàn tác", description: log.label ?? "", color: "success" });
+        },
+        onError: (err) => {
+          // Có người sửa sau thao tác này: hỏi lại trước khi ghi đè
+          if (err.status === 409 && log.canUndo && !force) {
+            setConflict({ log, message: err.message });
+            return;
+          }
+          setConflict(null);
+          toast({ title: "Không hoàn tác được", description: err.message, color: "danger" });
+        },
+      },
+    );
   };
 
   const columns: ColumnDef<AuditLog>[] = [
     {
-      key: "createdAt",
-      label: "THỜI GIAN",
-      render: (log) => (
-        <span className="text-text-muted">{new Date(log.createdAt).toLocaleString("vi-VN")}</span>
-      ),
-    },
-    {
-      key: "userEmail",
+      key: "who",
       label: "NGƯỜI THỰC HIỆN",
-      render: (log) => <span className="font-medium text-text">{log.userEmail}</span>,
+      render: (log) => (
+        <div>
+          <p className="font-medium text-text">{log.userEmail}</p>
+          <p className="text-xs text-text-muted">
+            {new Date(log.createdAt).toLocaleString("vi-VN")}
+          </p>
+        </div>
+      ),
     },
     {
       key: "action",
       label: "THAO TÁC",
       render: (log) => (
-        <Badge color={ACTIONS[log.action].color} variant="soft">
-          {ACTIONS[log.action].label}
-        </Badge>
-      ),
-    },
-    {
-      key: "resource",
-      label: "MỤC",
-      render: (log) => (
-        <span className="text-text">{RESOURCES[log.resource] ?? log.resource}</span>
+        <div className="space-y-1">
+          <Badge color={ACTIONS[log.action].color} variant="soft">
+            {ACTIONS[log.action].label}
+          </Badge>
+          <p className="text-xs text-text-muted">{RESOURCES[log.resource] ?? log.resource}</p>
+        </div>
       ),
     },
     {
       key: "label",
       label: "NỘI DUNG",
-      render: (log) => <span className="text-text-muted">{log.label ?? log.resourceId ?? ""}</span>,
+      render: (log) => (
+        <div>
+          <p className="text-text">{log.label ?? log.resourceId ?? ""}</p>
+          {log.summary && <p className="text-xs text-text-muted">Đã đổi: {log.summary}</p>}
+          {log.changeCount > 1 && (
+            <p className="text-xs text-text-muted">{log.changeCount} bản ghi bị ảnh hưởng</p>
+          )}
+        </div>
+      ),
     },
     {
-      key: "restore",
-      label: "KHÔI PHỤC",
+      key: "actions",
+      label: "",
       align: "center",
-      render: (log) =>
-        log.canRestore ? (
-          <AppButton
-            variant="ghost"
-            size="sm"
-            isLoading={restore.isPending && restore.variables === log.id}
-            disabled={restore.isPending}
-            onClick={() => handleRestore(log)}
-          >
-            Khôi phục
+      render: (log) => (
+        <div className="flex flex-col items-center gap-1">
+          <AppButton variant="ghost" size="sm" onClick={() => setDetail(log)}>
+            Chi tiết
           </AppButton>
-        ) : log.restoredAt ? (
-          <span className="text-sm text-text-muted">Đã khôi phục</span>
-        ) : null,
+          {log.canUndo || log.canRestore ? (
+            <AppButton
+              variant="ghost"
+              size="sm"
+              isLoading={revert.isPending && revert.variables?.log.id === log.id}
+              disabled={revert.isPending}
+              onClick={() => handleRevert(log)}
+            >
+              Hoàn tác
+            </AppButton>
+          ) : log.restoredAt ? (
+            <span className="text-sm text-text-muted">Đã hoàn tác</span>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
@@ -132,6 +131,29 @@ export default function AuditLogsPage() {
         label="Lịch sử thao tác"
         disabled={isLoading}
       />
+
+      <AuditDetailModal log={detail} onClose={() => setDetail(null)} />
+
+      <Modal isOpen={!!conflict} onClose={() => setConflict(null)}>
+        <ModalContent>
+          <ModalHeader>Ghi đè thay đổi mới hơn?</ModalHeader>
+          <ModalBody>
+            <p className="text-sm text-text">{conflict?.message}.</p>
+          </ModalBody>
+          <ModalFooter>
+            <AppButton variant="ghost" onClick={() => setConflict(null)}>
+              Huỷ
+            </AppButton>
+            <AppButton
+              color="danger"
+              isLoading={revert.isPending}
+              onClick={() => conflict && handleRevert(conflict.log, true)}
+            >
+              Vẫn hoàn tác
+            </AppButton>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

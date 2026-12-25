@@ -1791,10 +1791,10 @@ export function ArticleEditor({ mode, article, initial }: ArticleEditorProps) {
               <ModalHeader>Xác nhận xoá bài viết</ModalHeader>
               <ModalBody>
                 <p>
-                  Bạn có chắc muốn xoá vĩnh viễn bài viết{" "}
+                  Bạn có chắc muốn xoá bài viết{" "}
                   <strong>{article.title}</strong>?
                 </p>
-                <p className="text-sm text-text-muted">Hành động này không thể hoàn tác.</p>
+                <p className="text-sm text-text-muted">Quản trị viên có thể hoàn tác trong Lịch sử thao tác.</p>
               </ModalBody>
               <ModalFooter>
                 <AppButton variant="ghost" onClick={() => setShowDeleteModal(false)}>
@@ -1805,7 +1805,7 @@ export function ArticleEditor({ mode, article, initial }: ArticleEditorProps) {
                   isLoading={deleteMutation.isPending}
                   onClick={handleDelete}
                 >
-                  Xoá vĩnh viễn
+                  Xoá
                 </AppButton>
               </ModalFooter>
             </ModalContent>

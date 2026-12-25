@@ -212,8 +212,7 @@ export default function OperationFieldsPage() {
           <ModalBody>
             <p>
               Bạn có chắc muốn xoá lĩnh vực{" "}
-              <strong>{deleteTarget?.name}</strong>? Hành động này không thể
-              hoàn tác.
+              <strong>{deleteTarget?.name}</strong>? Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
             </p>
           </ModalBody>
           <ModalFooter>

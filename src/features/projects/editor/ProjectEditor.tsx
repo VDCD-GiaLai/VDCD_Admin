@@ -2034,11 +2034,11 @@ export function ProjectEditor({ mode, project }: ProjectEditorProps) {
               <ModalHeader>Xác nhận xoá dự án</ModalHeader>
               <ModalBody>
                 <p>
-                  Bạn có chắc muốn xoá vĩnh viễn dự án{" "}
+                  Bạn có chắc muốn xoá dự án{" "}
                   <strong>{project.title}</strong>?
                 </p>
                 <p className="text-sm text-text-muted">
-                  Hành động này không thể hoàn tác.
+                  Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
                 </p>
               </ModalBody>
               <ModalFooter>
@@ -2053,7 +2053,7 @@ export function ProjectEditor({ mode, project }: ProjectEditorProps) {
                   isLoading={deleteMutation.isPending}
                   onClick={handleDelete}
                 >
-                  Xoá vĩnh viễn
+                  Xoá
                 </AppButton>
               </ModalFooter>
             </ModalContent>
