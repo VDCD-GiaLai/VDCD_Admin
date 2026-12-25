@@ -278,6 +278,7 @@ export default function ArticlesPage() {
     category: "",
     tags: "",
     isPublished: "",
+    excludeCategory: "Blog",
   });
 
   const [localOrder, setLocalOrder] = useState<Article[] | null>(null);

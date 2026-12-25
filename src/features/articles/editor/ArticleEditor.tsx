@@ -754,7 +754,7 @@ export function ArticleEditor({ mode, article, initial }: ArticleEditorProps) {
             color: "success",
           });
           startTransition(() => {
-            router.push("/articles");
+            router.push(payload.category === "Blog" ? "/blog" : "/articles");
           });
         },
         onError: (error) => {
@@ -953,7 +953,7 @@ export function ArticleEditor({ mode, article, initial }: ArticleEditorProps) {
       onSuccess: () => {
         toast({ title: "Đã xoá bài viết thành công", color: "success" });
         startTransition(() => {
-          router.push("/articles");
+          router.push(article?.category === "Blog" ? "/blog" : "/articles");
         });
       },
       onError: (error) => {

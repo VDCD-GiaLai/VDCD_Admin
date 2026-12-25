@@ -1,6 +1,6 @@
 "use client";
 
-import { createWidgetBlock } from "../model/block-factory";
+import { createTableBlock, createWidgetBlock } from "../model/block-factory";
 import { MediaImg } from "@/components/shared/MediaImg";
 import React, { useState, useCallback, useEffect, useRef, useMemo, Fragment } from "react";
 import {
@@ -170,6 +170,8 @@ function createDefaultBlock(
       return { id, type: "cta", label: "Liên hệ tư vấn", url: "/lien-he" };
     case "widget":
       return createWidgetBlock({ id });
+    case "table":
+      return createTableBlock({ id });
     default:
       return { id, type: "paragraph", text: "" };
   }

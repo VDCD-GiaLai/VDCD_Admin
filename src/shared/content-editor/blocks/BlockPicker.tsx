@@ -93,6 +93,18 @@ const BLOCK_OPTIONS: BlockOption[] = [
     ),
   },
   {
+    type: "table",
+    title: "Bảng (Table)",
+    description: "Bảng dữ liệu, thêm hoặc xóa hàng và cột",
+    icon: (
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4.5 w-4.5">
+          <path d="M3 4h14v12H3zM3 8h14M3 12h14M8 4v12M13 4v12" />
+        </svg>
+      </span>
+    ),
+  },
+  {
     type: "widget",
     title: "Widget liên kết",
     description: "Hộp nội dung liên quan, chọn kiểu trình bày và màu nền",

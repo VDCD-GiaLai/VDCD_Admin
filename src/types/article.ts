@@ -7,6 +7,8 @@ import type { SidebarConfig } from "./sidebar-config";
  */
 export interface Article {
   id: string;
+  /** Có giá trị nghĩa là bản nháp bị từ chối */
+  rejectedReason?: string | null;
   title: string;
   subtitle?: string | null;
   slug: string;

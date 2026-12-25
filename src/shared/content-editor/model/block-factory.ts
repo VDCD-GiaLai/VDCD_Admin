@@ -13,6 +13,7 @@ import type {
   ListStyle,
   ListStyleConfig,
 } from "./document.types";
+import type { TableBlock } from "@/types/slide-detail-blog";
 import { generateListItemId } from "../paste/list-helpers";
 
 export function generateId(prefix: string): string {
@@ -174,6 +175,15 @@ export function createWidgetBlock(options?: { id?: string }): WidgetBlock {
     showImage: true,
     columns: 3,
     items: [{ id: generateId("wi"), title: "", url: "" }],
+  };
+}
+
+/** Bảng 3 x 3 rỗng, hàng đầu là tiêu đề */
+export function createTableBlock(options?: { id?: string }): TableBlock {
+  return {
+    id: options?.id ?? generateId("blk_tbl"),
+    type: "table",
+    rows: [0, 1, 2].map((r) => [0, 1, 2].map(() => ({ text: "", header: r === 0 }))),
   };
 }
 
