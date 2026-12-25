@@ -17,6 +17,7 @@ import {
   createQuoteBlock,
   createHighlightBlock,
   createWidgetBlock,
+  createTableBlock,
   generateId,
 } from "../model/block-factory";
 
@@ -100,6 +101,9 @@ export function BlockEditor({ value, onChange }: BlockEditorProps) {
         break;
       case "widget":
         newBlock = createWidgetBlock();
+        break;
+      case "table":
+        newBlock = createTableBlock();
         break;
       case "ordered_list":
         newBlock = createListBlock({ listType: "ordered" });

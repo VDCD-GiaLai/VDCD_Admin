@@ -1,132 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAccessToken } from "@/lib/auth-cookies";
 import { requireRole } from "@/lib/require-role";
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-
-const SYSTEM_PROMPT = `Bạn là trợ lý chuyên chuyển đổi nội dung văn bản thành cấu trúc khối (blocks) cho hệ thống quản lý nội dung.
-
-QUAN TRỌNG: Trả về JSON array, KHÔNG kèm markdown code fence, KHÔNG có text ngoài JSON.
-
-Mỗi block phải có cấu trúc sau:
-
-1. Heading block:
-{"id": "blk_xxx", "type": "heading", "level": 1-6, "text": "...", "spacing": {"marginTop": 0, "marginBottom": 8}}
-
-2. Paragraph block:
-{"id": "blk_xxx", "type": "paragraph", "text": "...", "spacing": {"marginTop": 0, "marginBottom": 8}}
-
-3. Image block (khi phát hiện link ảnh):
-{"id": "blk_xxx", "type": "image", "url": "...", "alt": "...", "caption": null, "spacing": {"marginTop": 8, "marginBottom": 8}}
-
-4. List block (cho danh sách gạch đầu dòng hoặc đánh số):
-{"id": "blk_xxx", "type": "list", "listType": "bullet|ordered", "items": [{"id": "li_xxx", "content": "...", "text": "...", "children": []}], "spacing": {"marginTop": 0, "marginBottom": 8}}
-
-Quy tắc:
-- Phân tích nội dung để tự động xác định heading levels phù hợp (H1 cho tiêu đề chính, H2 cho mục lớn, H3 cho mục con)
-- Giữ nguyên định dạng HTML inline (bold <strong>, italic <em>, link <a>)
-- Tự động phát hiện danh sách (có dấu -, •, *, 1., 2.)
-- Gộp các dòng liên tiếp thành 1 paragraph nếu chúng thuộc cùng ý
-- Tạo id duy nhất cho mỗi block (blk_xxxx) và list item (li_xxxx)
-- Nếu nội dung là HTML từ Word/Google Docs, parse và chuyển đổi thông minh
-- Loại bỏ styling inline thừa từ Word (font-family, mso-*, class)
-- Giữ lại nội dung có ý nghĩa, bỏ các tag rỗng
-`;
-
+/** Chuyển tiếp sang backend: khóa AI và prompt chỉ nằm ở server NestJS */
 export async function POST(request: NextRequest) {
   const denied = await requireRole("superadmin", "editor");
   if (denied) return denied;
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const { content, mode } = await request.json().catch(() => ({}));
+  const res = await fetch(`${process.env.API_BASE_URL}/admin/ai/smart-import`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${await getAccessToken()}`,
+    },
+    body: JSON.stringify({ content, mode }),
+    cache: "no-store",
+  }).catch(() => null);
+
+  const payload = await res?.json().catch(() => null);
+  if (!res?.ok) {
+    const message = payload?.message;
     return NextResponse.json(
-      { error: "GEMINI_API_KEY chưa được cấu hình. Vui lòng vào Quản lý hệ thống > Cấu hình hệ thống để cập nhật API Key." },
-      { status: 500 },
+      {
+        error: Array.isArray(message)
+          ? message.join(", ")
+          : (message ?? "Lỗi xử lý. Vui lòng thử lại."),
+      },
+      { status: res?.status ?? 502 },
     );
   }
-
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-
-  try {
-    const { content, mode } = await request.json();
-
-    if (!content || typeof content !== "string" || content.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Nội dung không được để trống" },
-        { status: 400 },
-      );
-    }
-
-    const userPrompt =
-      mode === "html"
-        ? `Chuyển đổi nội dung HTML sau thành JSON array các blocks. Đây là nội dung paste từ Word/Google Docs:\n\n${content}`
-        : `Chuyển đổi nội dung văn bản sau thành JSON array các blocks. Phân tích cấu trúc tự động:\n\n${content}`;
-
-    const response = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents: [
-          {
-            parts: [{ text: userPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 8192,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("[Gemini API Error]", response.status, errorText);
-      return NextResponse.json(
-        { error: `Gemini API lỗi: ${response.status}` },
-        { status: 502 },
-      );
-    }
-
-    const data = await response.json();
-    const text =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-
-    if (!text) {
-      return NextResponse.json(
-        { error: "Gemini không trả về kết quả" },
-        { status: 502 },
-      );
-    }
-
-    // Parse JSON — Gemini might wrap in code fence
-    let blocks: unknown[];
-    try {
-      const cleaned = text
-        .replace(/^```json?\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      blocks = JSON.parse(cleaned);
-    } catch {
-      console.error("[Gemini Parse Error]", text.substring(0, 500));
-      return NextResponse.json(
-        { error: "Không thể parse kết quả từ AI. Thử lại." },
-        { status: 502 },
-      );
-    }
-
-    if (!Array.isArray(blocks)) {
-      blocks = [blocks];
-    }
-
-    return NextResponse.json({ blocks });
-  } catch (err) {
-    console.error("[Smart Import Error]", err);
-    return NextResponse.json(
-      { error: "Lỗi xử lý. Vui lòng thử lại." },
-      { status: 500 },
-    );
-  }
+  return NextResponse.json(payload.data);
 }

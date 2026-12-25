@@ -7,7 +7,7 @@
  * - Images (data URLs, web URLs, alt text, auto-detected captions)
  * - Lists (bullet & ordered, nested hierarchy, Word list paragraphs)
  * - Blockquotes (quotes)
- * - Tables (converted to structured readable list blocks)
+ * - Tables (table blocks; single-cell layout tables are unwrapped)
  */
 
 import type { ContentBlock, ListItem } from "../../model/document.types";
@@ -261,6 +261,20 @@ export function sanitizeInlineHtml(element: HTMLElement): string {
 }
 
 /**
+ * Inline HTML for a table cell or list item: paragraphs become <br>, images are handled separately
+ */
+function flattenInlineHtml(cell: HTMLElement): string {
+  return sanitizeInlineHtml(cell)
+    .replace(/<img[^>]*>/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "<br>")
+    .replace(/<\/?(p|div|ul|ol|li|h[1-6])(\s[^>]*)?>/gi, "")
+    .replace(/\s*<br\s*\/?>\s*/gi, "<br>")
+    .replace(/^(<br>)+|(<br>)+$/g, "")
+    .trim();
+}
+
+/**
  * Checks whether pasted HTML or plain text represents multiple blocks
  */
 export function isMultiBlockContent(html?: string | null, text?: string | null): boolean {
@@ -431,6 +445,16 @@ export function extractBlockElements(root: HTMLElement): HTMLElement[] {
           continue;
         }
 
+        // A single-cell table is a layout box (callout, CTA), not data
+        if (tag === "table") {
+          const cells = el.querySelectorAll("td, th");
+          if (cells.length === 1) {
+            flushPendingInlines();
+            collectFrom(cells[0] as HTMLElement);
+            continue;
+          }
+        }
+
         // If it's a container (Google Docs wrapper, Word section, div containing blocks, etc.)
         if (isBlockContainer(el)) {
           flushPendingInlines();
@@ -576,45 +600,41 @@ export function parseHtmlToBlocks(html: string, rtf?: string): ContentBlock[] {
       continue;
     }
 
-    // 3. Tables: convert to structured list items
+    // 3. Tables
     if (tagName === "table") {
-      const rows = Array.from(el.querySelectorAll("tr"));
-      const headers: string[] = [];
-      const ths = rows[0]?.querySelectorAll("th, td");
-      if (ths && ths.length > 0) {
-        ths.forEach((th) => headers.push(th.textContent?.trim() || ""));
-      }
+      const rows = Array.from((el as HTMLTableElement).rows)
+        .map((row) =>
+          Array.from(row.cells).flatMap((cell) => [
+            flattenInlineHtml(cell),
+            // Keep columns aligned after horizontally merged cells
+            ...Array<string>(cell.colSpan - 1).fill(""),
+          ]),
+        )
+        .filter((cells) => cells.some(Boolean));
 
-      const listItems: ListItem[] = [];
-      rows.forEach((row, rIdx) => {
-        const cells = Array.from(row.querySelectorAll("td, th"));
-        if (cells.length === 0) return;
-        if (rIdx === 0 && row.querySelector("th")) return;
-
-        const cellTexts = cells.map((c, cIdx) => {
-          const headerName = headers[cIdx] && headers[cIdx] !== c.textContent?.trim() ? `<strong>${headers[cIdx]}:</strong> ` : "";
-          const val = sanitizeInlineHtml(c as HTMLElement);
-          return `${headerName}${val}`;
+      if (rows.length > 0 && rows.length <= 100 && rows.every((r) => r.length <= 10)) {
+        blocks.push({
+          id: uid("tbl"),
+          type: "table",
+          rows: rows.map((cells, r) =>
+            cells.map((text) => ({ text, header: r === 0 && rows.length > 1 })),
+          ),
+          spacing: { marginTop: 8, marginBottom: 8 },
         });
-
-        const fullRowText = cellTexts.join(" &nbsp;|&nbsp; ");
-        listItems.push({
-          id: uid("li"),
-          content: fullRowText,
-          text: fullRowText.replace(/<[^>]+>/g, ""),
-          children: [],
-        });
-      });
-
-      if (listItems.length > 0) {
+      } else if (rows.length > 0) {
+        // Over the table block limits (100 rows x 10 columns): one list item per row
         blocks.push({
           id: uid("list"),
           type: "list",
           listType: "bullet",
-          items: listItems,
+          items: rows.map((cells) => {
+            const content = cells.filter(Boolean).join(" | ");
+            return { id: uid("li"), content, text: content.replace(/<[^>]+>/g, ""), children: [] };
+          }),
           spacing: { marginTop: 8, marginBottom: 8 },
         });
       }
+      blocks.push(...extractImagesFromNode(el));
       i++;
       continue;
     }
@@ -625,10 +645,12 @@ export function parseHtmlToBlocks(html: string, rtf?: string): ContentBlock[] {
       const liElements = Array.from(el.querySelectorAll(":scope > li"));
       const items: ListItem[] = liElements.map((li) => {
         const childList = li.querySelector("ul, ol");
-        const itemContent = sanitizeInlineHtml(li as HTMLElement);
+        const ownContent = li.cloneNode(true) as HTMLElement;
+        ownContent.querySelectorAll("ul, ol").forEach((n) => n.remove());
+        const itemContent = flattenInlineHtml(ownContent);
         const childrenItems: ListItem[] = childList
           ? Array.from(childList.querySelectorAll(":scope > li")).map((subLi) => {
-              const subContent = sanitizeInlineHtml(subLi as HTMLElement);
+              const subContent = flattenInlineHtml(subLi as HTMLElement);
               return {
                 id: uid("li"),
                 content: subContent,

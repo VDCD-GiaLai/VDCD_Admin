@@ -20,6 +20,7 @@ export interface ArticleFilters {
   category?: string;
   tags?: string;
   isPublished?: boolean | "";
+  excludeCategory?: string;
 }
 
 function buildQuery(filters?: ArticleFilters): string {
@@ -31,6 +32,7 @@ function buildQuery(filters?: ArticleFilters): string {
   if (filters.tags) params.set("tags", filters.tags);
   if (filters.isPublished !== undefined && filters.isPublished !== "")
     params.set("isPublished", String(filters.isPublished));
+  if (filters.excludeCategory) params.set("excludeCategory", filters.excludeCategory);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

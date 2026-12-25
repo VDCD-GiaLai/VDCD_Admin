@@ -53,7 +53,7 @@ export function SmartImportModal({ open, onClose, onImport, uploadFn }: SmartImp
 
   // Block counts for Quick Import preview
   const quickStats = useMemo(() => {
-    const counts = { headings: 0, paragraphs: 0, images: 0, lists: 0, quotes: 0, uploadCandidates: 0 };
+    const counts = { headings: 0, paragraphs: 0, images: 0, lists: 0, tables: 0, quotes: 0, uploadCandidates: 0 };
     for (const b of quickBlocks) {
       if (b.type === "heading") counts.headings++;
       else if (b.type === "paragraph") counts.paragraphs++;
@@ -64,6 +64,7 @@ export function SmartImportModal({ open, onClose, onImport, uploadFn }: SmartImp
           counts.uploadCandidates++;
         }
       } else if (b.type === "list") counts.lists++;
+      else if (b.type === "table") counts.tables++;
       else if (b.type === "quote") counts.quotes++;
     }
     return counts;
@@ -361,6 +362,11 @@ export function SmartImportModal({ open, onClose, onImport, uploadFn }: SmartImp
                           {quickStats.lists} danh sách
                         </span>
                       )}
+                      {quickStats.tables > 0 && (
+                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          {quickStats.tables} bảng
+                        </span>
+                      )}
                       {quickStats.quotes > 0 && (
                         <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                           {quickStats.quotes} trích dẫn
@@ -430,6 +436,27 @@ export function SmartImportModal({ open, onClose, onImport, uploadFn }: SmartImp
                                     <li className="text-text-muted/60 italic">...và thêm {(block as { items: unknown[] }).items.length - 3} mục nữa</li>
                                   )}
                                 </ul>
+                              </div>
+                            ) : block.type === "table" ? (
+                              <div className="overflow-x-auto">
+                                <p className="mb-1 text-xs font-semibold text-text-muted">
+                                  Bảng {block.rows.length} dòng x {block.rows[0]?.length ?? 0} cột
+                                </p>
+                                <table className="w-full border-collapse text-[11px] text-text-muted">
+                                  <tbody>
+                                    {block.rows.slice(0, 3).map((row, r) => (
+                                      <tr key={r}>
+                                        {row.map((cell, c) => (
+                                          <td
+                                            key={c}
+                                            className={`border border-border p-1 align-top ${cell.header ? "font-semibold" : ""}`}
+                                            dangerouslySetInnerHTML={{ __html: cell.text }}
+                                          />
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
                               </div>
                             ) : "text" in block ? (
                               <div
@@ -549,7 +576,9 @@ export function SmartImportModal({ open, onClose, onImport, uploadFn }: SmartImp
                               ? String((block as { text: string }).text).replace(/<[^>]+>/g, "").substring(0, 140)
                               : block.type === "list" && "items" in block
                                 ? `${(block as { items: unknown[] }).items.length} mục danh sách`
-                                : "..."}
+                                : block.type === "table"
+                                  ? `Bảng ${block.rows.length} dòng`
+                                  : "..."}
                           </div>
                         </div>
                       </div>

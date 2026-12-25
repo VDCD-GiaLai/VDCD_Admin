@@ -442,7 +442,13 @@ function VisualEditorBlockInner({
           />
         );
       case "table":
-        return <TableBlockItem block={block} onChange={(updated) => onBlockChange(index, updated)} />;
+        return (
+          <TableBlockItem
+            block={block}
+            showControls={isSelected}
+            onChange={(updated) => onBlockChange(index, updated)}
+          />
+        );
       case "widget":
         return (
           <WidgetBlockItem

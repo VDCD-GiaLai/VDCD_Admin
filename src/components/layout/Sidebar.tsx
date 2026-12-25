@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import type { AdminRole } from "@/types/auth";
 import Image from "next/image";
+import { useBlogPosts } from "@/features/blog/api";
+import { blogStatus } from "@/features/blog/status";
 
 // ─── Menu structure ─────────────────────────────────────────
 
@@ -101,12 +103,6 @@ const MENU_ITEMS: MenuItem[] = [
         icon: <FileTextIcon />,
       },
       {
-        label: "Link SEO",
-        href: "/seo-links",
-        roles: ["superadmin", "editor"],
-        icon: <FileTextIcon />,
-      },
-      {
         label: "Tuyển dụng",
         href: "/jobs",
         roles: ["superadmin", "editor"],
@@ -182,7 +178,28 @@ const MENU_ITEMS: MenuItem[] = [
     ],
   },
 
-  // 4. QUẢN LÝ HỆ THỐNG
+  // 4. BLOG & SEO
+  {
+    label: "Blog & SEO",
+    type: "section",
+    roles: ["superadmin", "editor"],
+    children: [
+      {
+        label: "Blog",
+        href: "/blog",
+        roles: ["superadmin", "editor"],
+        icon: <FileTextIcon />,
+      },
+      {
+        label: "Link SEO",
+        href: "/seo-links",
+        roles: ["superadmin", "editor"],
+        icon: <FileTextIcon />,
+      },
+    ],
+  },
+
+  // 5. QUẢN LÝ HỆ THỐNG
   {
     label: "Quản lý hệ thống",
     type: "section",
@@ -223,6 +240,10 @@ interface SidebarProps {
 
 export function Sidebar({ userRole }: SidebarProps) {
   const pathname = usePathname();
+  const pendingCount =
+    useBlogPosts(userRole !== "viewer").data?.items.filter(
+      (article) => blogStatus(article) === "waiting",
+    ).length ?? 0;
   const isCollapsed = useSidebarStore((s) => s.isCollapsed);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -328,7 +349,7 @@ export function Sidebar({ userRole }: SidebarProps) {
                         <li key={child.href}>
                           <Link
                             href={child.href}
-                            className={`flex h-9 w-9 mx-auto items-center justify-center rounded-md text-[13px] transition-colors ${
+                            className={`relative flex h-9 w-9 mx-auto items-center justify-center rounded-md text-[13px] transition-colors ${
                               isActive
                                 ? "bg-primary font-medium text-primary-fg shadow-2xs"
                                 : "text-menu-text hover:bg-surface-muted hover:text-text"
@@ -336,6 +357,9 @@ export function Sidebar({ userRole }: SidebarProps) {
                             title={child.label}
                           >
                             <span className="h-4.5 w-4.5 shrink-0">{child.icon}</span>
+                            {child.href === "/blog" && pendingCount > 0 && (
+                              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-danger" />
+                            )}
                           </Link>
                         </li>
                       );
@@ -439,6 +463,14 @@ export function Sidebar({ userRole }: SidebarProps) {
                           >
                             <span className="h-4.5 w-4.5 shrink-0">{child.icon}</span>
                             <span>{child.label}</span>
+                            {child.href === "/blog" && pendingCount > 0 && (
+                              <span
+                                className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold text-white"
+                                aria-label={`${pendingCount} bài chờ duyệt`}
+                              >
+                                {pendingCount}
+                              </span>
+                            )}
                           </Link>
                         </li>
                       );

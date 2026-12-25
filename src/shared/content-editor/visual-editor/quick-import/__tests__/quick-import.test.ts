@@ -298,3 +298,43 @@ describe("Quick Import — RTF Image Recovery", () => {
     expect(replaced).not.toContain("file:///");
   });
 });
+
+describe("Quick Import — Word tables", () => {
+  const cell = (inner: string) => `<td><p class="MsoNormal">${inner}</p></td>`;
+
+  it("keeps a data table as a table block with a header row", () => {
+    const html = `<table><tr>${cell("<b>Mô hình</b>")}${cell("<b>Định mức</b>")}</tr>
+      <tr><td><p class="MsoNormal">Mộ độc lập</p><p class="MsoNormal">UAV 3 cm</p></td>${cell("20 ha")}</tr></table>`;
+
+    const [block, ...rest] = parseHtmlToBlocks(html);
+
+    expect(rest).toEqual([]);
+    expect(block).toMatchObject({
+      type: "table",
+      rows: [
+        [{ text: "<b>Mô hình</b>", header: true }, { text: "<b>Định mức</b>", header: true }],
+        [{ text: "Mộ độc lập<br>UAV 3 cm", header: false }, { text: "20 ha", header: false }],
+      ],
+    });
+  });
+
+  it("unwraps a single-cell layout table into paragraphs", () => {
+    const html = `<table><tr><td><p>Bạn cần kiểm đếm?</p><p>Đăng ký tư vấn</p></td></tr></table>`;
+
+    expect(parseHtmlToBlocks(html).map((b) => b.type)).toEqual(["paragraph", "paragraph"]);
+  });
+
+  it("falls back to a list above 10 columns", () => {
+    const html = `<table><tr>${cell("x").repeat(11)}</tr></table>`;
+
+    expect(parseHtmlToBlocks(html)[0].type).toBe("list");
+  });
+});
+
+describe("Quick Import — list items", () => {
+  it("drops paragraph wrappers and does not repeat nested items in the parent", () => {
+    const [block] = parseHtmlToBlocks(`<ul><li><p style="line-height: 125%">Cha</p><ul><li><p>Con</p></li></ul></li></ul>`);
+
+    expect(block).toMatchObject({ items: [{ content: "Cha", children: [{ content: "Con" }] }] });
+  });
+});
