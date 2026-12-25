@@ -14,6 +14,7 @@ const UPLOAD_FOLDER_OPTIONS: { label: string; value: UploadFolder }[] = [
   { label: "Chương trình (/vdcd/programs)", value: "program" },
   { label: "Giải pháp (/vdcd/solutions)", value: "solution" },
   { label: "Dự án (/vdcd/projects)", value: "project" },
+  { label: "Giới thiệu (/vdcd/about-us)", value: "about-us" },
 ];
 
 interface MediaUploadDrawerProps {
@@ -40,11 +41,13 @@ export function MediaUploadDrawer({
     defaultFolder?.includes("article") ? "article" :
     defaultFolder?.includes("program") ? "program" :
     defaultFolder?.includes("solution") ? "solution" :
-    defaultFolder?.includes("project") ? "project" : "image";
+    defaultFolder?.includes("project") ? "project" :
+    defaultFolder?.includes("about-us") ? "about-us" : "image";
 
   const [selectedFolder, setSelectedFolder] = useState<UploadFolder>(initialFolder);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -69,9 +72,12 @@ export function MediaUploadDrawer({
   const handleSubmit = useCallback(async () => {
     if (!selectedFile) return;
     setUploading(true);
+    setProgress(0);
 
     try {
-      const result = await uploadImage(selectedFile, selectedFolder);
+      const result = await uploadImage(selectedFile, selectedFolder, {
+        onProgress: setProgress,
+      });
       toast({
         title: "Tải lên thành công",
         description: `Đã lưu "${result.name}"`,
@@ -80,10 +86,13 @@ export function MediaUploadDrawer({
       setSelectedFile(null);
       setPreviewUrl(null);
       onUploadSuccess(result);
-    } catch {
+    } catch (err) {
       toast({
         title: "Tải lên thất bại",
-        description: "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại",
+        description:
+          err instanceof Error && err.message
+            ? err.message
+            : "Vui lòng kiểm tra lại kết nối mạng hoặc thử lại",
         color: "danger",
       });
     } finally {
@@ -122,7 +131,7 @@ export function MediaUploadDrawer({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-text">
-                Tải ảnh mới lên hệ thống
+                Tải ảnh hoặc clip lên hệ thống
               </h3>
               <p className="text-xs text-text-muted">
                 Hỗ trợ định dạng JPG, PNG, WebP, GIF (tối đa 10MB) và clip MP4, MOV, WebM (tối đa 200MB)
@@ -191,6 +200,11 @@ export function MediaUploadDrawer({
                   ? `${((selectedFile?.size ?? 0) / (1024 * 1024)).toFixed(2)} MB`
                   : `${((selectedFile?.size ?? 0) / 1024).toFixed(1)} KB`})
               </p>
+              {uploading && selectedFile && isVideoFile(selectedFile) && (
+                <p className="text-[11px] text-text-muted">
+                  Clip lớn có thể mất vài phút, vui lòng không đóng trang.
+                </p>
+              )}
               <div className="flex items-center gap-2">
                 <AppButton
                   variant="solid"
@@ -202,7 +216,11 @@ export function MediaUploadDrawer({
                   {uploading ? (
                     <>
                       <Spinner size="sm" className="mr-1.5" />
-                      Đang tải lên...
+                      {selectedFile && isVideoFile(selectedFile)
+                        ? progress < 100
+                          ? `Đang gửi clip ${progress}%`
+                          : "Đang nén clip..."
+                        : "Đang tải lên..."}
                     </>
                   ) : (
                     "Bắt đầu tải lên"
@@ -238,7 +256,7 @@ export function MediaUploadDrawer({
                 />
               </svg>
               <p className="text-xs font-medium text-text">
-                Kéo thả file ảnh vào đây, hoặc click để chọn file
+                Kéo thả ảnh hoặc clip vào đây, hoặc click để chọn file
               </p>
               <p className="mt-1 text-[11px] text-text-muted">
                 JPG, PNG, WebP, GIF • Tối đa 10MB • Clip tối đa 200MB (tự nén WebM)

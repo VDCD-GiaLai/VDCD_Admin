@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
 import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { AppButton, Spinner, Badge } from "@/components/ui";
@@ -100,8 +101,7 @@ export default function PageBannersPage() {
       width: "w-32",
       render: (item) => (
         <div className="h-12 w-24 overflow-hidden rounded-md border border-border bg-surface-muted">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <MediaImg
             src={item.imageUrl}
             alt={item.title || item.pageKey}
             className="h-full w-full object-cover"

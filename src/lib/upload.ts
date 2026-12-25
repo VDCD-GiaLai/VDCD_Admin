@@ -70,6 +70,8 @@ export interface UploadImageOptions {
    * Optional temporary stable folder key before slug exists (e.g. "project-a8f31c").
    */
   tempFolderKey?: string;
+  /** Chỉ dùng cho clip: % đã gửi lên; 100 nghĩa là máy chủ đang nén */
+  onProgress?: (percent: number) => void;
 }
 
 // ─── Utilities ───────────────────────────────────────────────
@@ -223,6 +225,7 @@ async function uploadDirect<T = UploadResult>(
   apiPath: string,
   formData: FormData,
   params?: Record<string, string>,
+  onProgress?: (percent: number) => void,
 ): Promise<T> {
   // Step 1: Get access token from BFF (tiny JSON response, no body limit issue)
   let tokenRes;
@@ -256,6 +259,9 @@ async function uploadDirect<T = UploadResult>(
     headers: {
       Authorization: `Bearer ${token}`,
     },
+    onUploadProgress: onProgress
+      ? (e) => onProgress(e.total ? Math.round((e.loaded / e.total) * 100) : 0)
+      : undefined,
   });
 
   return res.data?.data ?? res.data;
@@ -382,7 +388,12 @@ const VIDEO_ROOTS: Record<UploadFolder, string> = {
 };
 
 export function isVideoFile(file: File): boolean {
-  return file.type.startsWith("video/");
+  if (file.type.startsWith("video/")) return true;
+  // Một số máy không nhận ra MOV/MKV/AVI nên để trống loại tệp; backend vẫn kiểm bằng ffprobe
+  return (
+    (!file.type || file.type === "application/octet-stream") &&
+    /\.(mp4|mov|webm|mkv|avi)$/i.test(file.name)
+  );
 }
 
 /** Như validateImageFile nhưng cho phép thêm clip */
@@ -418,9 +429,13 @@ async function uploadVideo(
 
   try {
     // Gửi thẳng tới backend vì clip vượt giới hạn body của BFF
-    let job = await uploadDirect<VideoJob>("/upload/video", formData, {
-      folder: target,
-    });
+    let job = await uploadDirect<VideoJob>(
+      "/upload/video",
+      formData,
+      { folder: target },
+      options?.onProgress,
+    );
+    options?.onProgress?.(100);
 
     const deadline = Date.now() + VIDEO_WAIT_MS;
     while (job.status === "processing") {

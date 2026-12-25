@@ -1,5 +1,7 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
+import { isVideoUrl } from "@/lib/media";
 import React, { useState, useRef } from "react";
 import type {
   UseFormRegister,
@@ -10,7 +12,7 @@ import type {
 import { useWatch } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@heroui/react";
 import { FormInput, FormTextarea, FormSwitch, AppButton, useToast } from "@/components/ui";
-import { uploadImage, validateImageFile } from "@/lib/upload";
+import { uploadImage, validateMediaFile, MEDIA_ACCEPT } from "@/lib/upload";
 import type { OrganizationFormData } from "../schema";
 
 interface AnnouncementSectionProps {
@@ -41,7 +43,9 @@ export function AnnouncementSection({
   const imageUrl = announcementWatch?.imageUrl || "";
   const displayImage = imageUrl || "/about-us/3A5A2610.webp";
   const optimizedDisplayImage = displayImage
-    ? displayImage.includes("ik.imagekit.io") && !displayImage.includes("?tr=")
+    ? displayImage.includes("ik.imagekit.io") &&
+      !displayImage.includes("?tr=") &&
+      !isVideoUrl(displayImage)
       ? `${displayImage}?tr=w-1600,q-85,f-auto`
       : displayImage
     : "/about-us/3A5A2610.webp";
@@ -50,7 +54,7 @@ export function AnnouncementSection({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const validationError = validateImageFile(file);
+    const validationError = validateMediaFile(file);
     if (validationError) {
       toast({
         title: "File không hợp lệ",
@@ -64,7 +68,9 @@ export function AnnouncementSection({
       setIsUploading(true);
       const res = await uploadImage(file, "about-us");
       const safeUrl =
-        res.url?.includes("ik.imagekit.io") && !res.url.includes("?tr=")
+        res.url?.includes("ik.imagekit.io") &&
+        !res.url.includes("?tr=") &&
+        !isVideoUrl(res.url)
           ? `${res.url}?tr=w-1600,q-85,f-auto`
           : res.url;
       setValue("announcement.imageUrl", safeUrl, { shouldDirty: true });
@@ -136,7 +142,7 @@ export function AnnouncementSection({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={MEDIA_ACCEPT}
                   onChange={handleFileChange}
                   className="hidden"
                   id="announcement-image-upload"
@@ -148,7 +154,7 @@ export function AnnouncementSection({
                   isLoading={isUploading}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  📁 Chọn và tải ảnh sự kiện lên
+                  📁 Chọn và tải ảnh hoặc clip sự kiện lên
                 </AppButton>
                 {imageUrl && (
                   <button
@@ -215,8 +221,7 @@ export function AnnouncementSection({
               >
                 {/* 1. Base Image Container */}
                 <div className="group relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <MediaImg
                     src={optimizedDisplayImage}
                     alt={text || "Ảnh sự kiện nổi bật"}
                     className="h-full w-full object-cover transition-transform duration-300"
