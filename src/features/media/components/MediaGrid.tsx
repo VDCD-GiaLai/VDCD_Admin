@@ -85,7 +85,7 @@ export function MediaGrid({
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-3">
         <Spinner size="lg" />
-        <p className="text-xs text-text-muted">Đang tải danh sách ảnh...</p>
+        <p className="text-xs text-text-muted">Đang tải danh sách tệp...</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ export function MediaGrid({
             />
           </svg>
         </div>
-        <h3 className="text-sm font-semibold text-text">Không thể tải dữ liệu ảnh</h3>
+        <h3 className="text-sm font-semibold text-text">Không thể tải dữ liệu thư viện</h3>
         <p className="mt-1 text-xs text-text-muted max-w-sm">
           {errorMessage || "Đã xảy ra sự cố khi kết nối đến ImageKit API"}
         </p>
@@ -143,13 +143,13 @@ export function MediaGrid({
         </div>
         <p className="text-sm font-semibold text-text">
           {searchTerm
-            ? `Không tìm thấy ảnh nào khớp với "${searchTerm}"`
+            ? `Không tìm thấy tệp nào khớp với "${searchTerm}"`
             : dateFilter && dateFilter !== "all"
-              ? "Không có ảnh nào trong khoảng thời gian này"
-              : "Thư mục này hiện chưa có ảnh"}
+              ? "Không có tệp nào trong khoảng thời gian này"
+              : "Thư mục này hiện chưa có tệp"}
         </p>
         <p className="mt-1 text-xs text-text-muted max-w-xs">
-          Bạn có thể tải ảnh mới vào thư mục này để phục vụ quản lý nội dung.
+          Bạn có thể tải ảnh hoặc clip vào thư mục này để phục vụ quản lý nội dung.
         </p>
         <AppButton
           variant="solid"
@@ -158,7 +158,7 @@ export function MediaGrid({
           className="mt-4"
           onClick={onOpenUpload}
         >
-          Tải ảnh lên ngay
+          Tải ảnh/clip lên ngay
         </AppButton>
       </div>
     );
@@ -338,12 +338,12 @@ export function MediaGrid({
         {isFetchingNextPage && (
           <div className="flex items-center justify-center gap-2">
             <Spinner size="sm" />
-            <span className="text-xs text-text-muted">Đang tải thêm ảnh...</span>
+            <span className="text-xs text-text-muted">Đang tải thêm...</span>
           </div>
         )}
         {!isFetchingNextPage && !hasNextPage && images.length > 0 && (
           <p className="text-xs text-text-muted">
-            — Đã hiển thị tất cả {images.length} ảnh —
+            — Đã hiển thị tất cả {images.length} tệp —
           </p>
         )}
       </div>

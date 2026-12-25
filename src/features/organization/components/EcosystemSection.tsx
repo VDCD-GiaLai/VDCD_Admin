@@ -1,5 +1,7 @@
 "use client";
 
+import { MediaImg } from "@/components/shared/MediaImg";
+import { isVideoUrl } from "@/lib/media";
 import { ContentPickerField } from "@/components/shared/ContentPickerModal";
 import React, { useState } from "react";
 import type {
@@ -334,14 +336,22 @@ export function EcosystemSection({
                             </div>
 
                             <div className="w-28 shrink-0 space-y-2">
-                              <div
-                                className="aspect-[4/3] rounded-lg border border-border bg-surface-muted bg-cover bg-center"
-                                style={
-                                  imageUrl
-                                    ? { backgroundImage: `url("${imageUrl}")` }
-                                    : undefined
-                                }
-                              />
+                              {isVideoUrl(imageUrl) ? (
+                                <MediaImg
+                                  src={imageUrl}
+                                  alt=""
+                                  className="aspect-[4/3] w-full rounded-lg border border-border object-cover"
+                                />
+                              ) : (
+                                <div
+                                  className="aspect-[4/3] rounded-lg border border-border bg-surface-muted bg-cover bg-center"
+                                  style={
+                                    imageUrl
+                                      ? { backgroundImage: `url("${imageUrl}")` }
+                                      : undefined
+                                  }
+                                />
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setPickerIndex(index)}
@@ -442,6 +452,7 @@ export function EcosystemSection({
           )}
 
           <ImagePickerModal
+            allowVideo
             isOpen={pickerIndex !== null}
             onClose={() => setPickerIndex(null)}
             onSelect={(image) => {
@@ -534,6 +545,14 @@ export function EcosystemSection({
                             backgroundPosition: "center",
                           }}
                         >
+                          {isVideoUrl(member.imageUrl) && (
+                            <MediaImg
+                              src={member.imageUrl}
+                              alt=""
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                          )}
+
                           {/* Fallback pattern if no image */}
                           {!member.imageUrl && (
                             <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-950" />

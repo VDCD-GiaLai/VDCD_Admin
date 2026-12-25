@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useToast } from "@/components/ui";
 import { usePermission } from "@/hooks/usePermission";
 import {
@@ -94,7 +94,7 @@ export default function MediaManagementPage() {
       try {
         await navigator.clipboard.writeText(url);
         toast({
-          title: "Đã sao chép liên kết ảnh",
+          title: "Đã sao chép liên kết",
           description: "URL đã được lưu vào clipboard",
           color: "success",
         });
@@ -114,7 +114,7 @@ export default function MediaManagementPage() {
     deleteMutation.mutate(deleteTarget.fileId, {
       onSuccess: () => {
         toast({
-          title: "Đã xóa ảnh thành công",
+          title: "Đã xóa tệp",
           description: `Tệp "${deleteTarget.name}" đã được xóa khỏi ImageKit`,
           color: "success",
         });
@@ -133,8 +133,15 @@ export default function MediaManagementPage() {
     });
   }, [deleteTarget, detailImage, deleteMutation, toast]);
 
+  // ImageKit lập chỉ mục chậm vài giây, tải lại thêm để tệp mới hiện ra
+  const refetchTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => refetchTimers.current.forEach(clearTimeout), []);
+
   const handleUploadSuccess = useCallback(() => {
     refetch();
+    refetchTimers.current = [4000, 12000].map((ms) =>
+      setTimeout(() => refetch(), ms),
+    );
   }, [refetch]);
 
   return (
