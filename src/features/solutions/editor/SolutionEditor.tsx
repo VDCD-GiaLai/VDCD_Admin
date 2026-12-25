@@ -1705,11 +1705,11 @@ export function SolutionEditor({
               <ModalHeader>Xác nhận xoá giải pháp</ModalHeader>
               <ModalBody>
                 <p>
-                  Bạn có chắc muốn xoá vĩnh viễn giải pháp{" "}
+                  Bạn có chắc muốn xoá giải pháp{" "}
                   <strong>{solution.title}</strong>?
                 </p>
                 <p className="text-sm text-text-muted">
-                  Hành động này không thể hoàn tác.
+                  Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
                 </p>
               </ModalBody>
               <ModalFooter>
@@ -1724,7 +1724,7 @@ export function SolutionEditor({
                   isLoading={deleteMutation.isPending}
                   onClick={handleDelete}
                 >
-                  Xoá vĩnh viễn
+                  Xoá
                 </AppButton>
               </ModalFooter>
             </ModalContent>

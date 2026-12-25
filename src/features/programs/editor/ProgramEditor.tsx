@@ -1491,11 +1491,11 @@ export function ProgramEditor({ mode, program }: ProgramEditorProps) {
               <ModalHeader>Xác nhận xoá chương trình</ModalHeader>
               <ModalBody>
                 <p>
-                  Bạn có chắc muốn xoá vĩnh viễn chương trình{" "}
+                  Bạn có chắc muốn xoá chương trình{" "}
                   <strong>{program.title}</strong>?
                 </p>
                 <p className="mt-2 text-xs text-text-muted">
-                  Lưu ý: Hành động này không thể hoàn tác.
+                  Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
                 </p>
               </ModalBody>
               <ModalFooter>
@@ -1507,7 +1507,7 @@ export function ProgramEditor({ mode, program }: ProgramEditorProps) {
                   isLoading={deleteMutation.isPending}
                   onClick={handleDelete}
                 >
-                  Xoá vĩnh viễn
+                  Xoá
                 </AppButton>
               </ModalFooter>
             </ModalContent>

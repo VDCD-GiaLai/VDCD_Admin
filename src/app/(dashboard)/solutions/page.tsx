@@ -473,7 +473,7 @@ function SortableGroupChildRow({
                   type="button"
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger/10 cursor-pointer"
                   aria-label="Xoá bài viết"
-                  title="Xoá vĩnh viễn bài viết này"
+                  title="Xoá bài viết này"
                   onClick={() => onDeleteArticle(linkedArticle)}
                 >
                   <svg
@@ -2093,7 +2093,7 @@ function SolutionsPageInner() {
           <ModalHeader>Xác nhận xoá bài viết</ModalHeader>
           <ModalBody>
             <p>
-              Bạn có chắc muốn xoá vĩnh viễn bài viết giải pháp{" "}
+              Bạn có chắc muốn xoá bài viết giải pháp{" "}
               <strong>{deleteTarget?.title}</strong>?
             </p>
           </ModalBody>

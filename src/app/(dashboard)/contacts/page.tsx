@@ -293,7 +293,7 @@ export default function ContactsPage() {
           <ModalHeader>Xác nhận xoá</ModalHeader>
           <ModalBody>
             <p>
-              Bạn có chắc muốn xoá liên hệ từ <strong>{deleteTarget?.fullName}</strong>? Hành động này không thể hoàn tác.
+              Bạn có chắc muốn xoá liên hệ từ <strong>{deleteTarget?.fullName}</strong>? Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
             </p>
           </ModalBody>
           <ModalFooter>

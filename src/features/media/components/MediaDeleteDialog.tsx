@@ -74,7 +74,7 @@ export function MediaDeleteDialog({
           </div>
 
           <p className="mt-3 text-xs text-text-muted">
-            Hành động này sẽ xóa vĩnh viễn tệp ảnh khỏi kho lưu trữ ImageKit. Các bài viết hoặc thành phần đang sử dụng liên kết ảnh này có thể bị mất hình ảnh.
+            Ảnh sẽ được ẩn khỏi thư viện, nơi đang dùng ảnh vẫn hiển thị. Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
           </p>
         </ModalBody>
 
@@ -95,7 +95,7 @@ export function MediaDeleteDialog({
                 Đang xóa...
               </>
             ) : (
-              "Xóa vĩnh viễn"
+              "Xóa ảnh"
             )}
           </AppButton>
         </ModalFooter>

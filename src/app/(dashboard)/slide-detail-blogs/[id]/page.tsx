@@ -1332,11 +1332,11 @@ export default function EditSlideDetailBlogPage() {
             <ModalHeader>Xác nhận xoá bài viết</ModalHeader>
             <ModalBody>
               <p>
-                Bạn có chắc muốn xoá vĩnh viễn bài viết{" "}
+                Bạn có chắc muốn xoá bài viết{" "}
                 <strong>{blog.title}</strong>?
               </p>
               <p className="mt-2 text-xs text-text-muted">
-                Lưu ý: Hành động này không thể hoàn tác. Tất cả ảnh trên ImageKit thuộc bài viết sẽ được tự động dọn dẹp.
+                Quản trị viên có thể hoàn tác trong Lịch sử thao tác.
               </p>
             </ModalBody>
             <ModalFooter>
@@ -1348,7 +1348,7 @@ export default function EditSlideDetailBlogPage() {
                 isLoading={deleteMutation.isPending}
                 onClick={handleDelete}
               >
-                Xoá vĩnh viễn
+                Xoá
               </AppButton>
             </ModalFooter>
           </ModalContent>

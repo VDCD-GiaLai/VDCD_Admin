@@ -175,13 +175,11 @@ Follows the "Use Case Summary by Actor" table in `USE_CASE.md`. Defined in `src/
 ```ts
 export const PERMISSIONS = {
   superadmin: ["*"], // full access
+  // full content access including delete; no accounts, audit history or system settings
   editor: [
-    "organization:update",
-    "slides:*", "page-banners:*", "partners:*", "operation-fields:create", "operation-fields:update",
-    "programs:*:except-delete", "solutions:*:except-delete", "projects:*:except-delete",
-    "articles:*:except-delete", "jobs:*:except-delete",
-    "leads:read", "leads:update-status",
-    "contacts:read", "contacts:update-status",
+    "organization:*", "slides:*", "slide-detail-blogs:*", "page-banners:*", "partners:*",
+    "operation-fields:*", "provinces:*", "programs:*", "solutions:*", "mega-menu:*",
+    "projects:*", "articles:*", "jobs:*", "leads:*", "contacts:*",
   ],
   // viewer role is NOT allowed to login to admin panel — excluded from RBAC
 } as const;
@@ -231,5 +229,6 @@ NODE_ENV=development
 | 2026-07-29 | Generic catch-all BFF proxy `[...path]/route.ts` | One route file for all non-auth API proxy instead of dozens of per-endpoint files. Auth routes remain separate — approved by user |
 
 | 2026-12-24 | Xoá nội dung chỉ superadmin (slide, đối tác, page banner); cấu hình hệ thống chỉ superadmin; thêm lịch sử thao tác `/audit-logs` có khôi phục | Khớp giao diện với backend trước khi chia tài khoản - user duyệt |
+| 2026-12-25 | Editor toàn quyền nội dung (kể cả xoá); database tự ghi trước/sau mọi thay đổi, superadmin hoàn tác được; thư viện ảnh chỉ ẩn file, sửa/xoá nội dung không xoá ảnh trên ImageKit | Thay quyết định 2026-12-24 theo yêu cầu người dùng |
 
 > Any future architecture changes must add a row to this table with rationale.
