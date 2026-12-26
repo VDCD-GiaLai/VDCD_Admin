@@ -128,7 +128,7 @@ export default function LeadsPage() {
       label: "Liên hệ",
       render: (item) => (
         <div className={!item.isRead ? "font-semibold" : ""}>
-          <p className="text-sm text-text">{item.email}</p>
+          <p className="text-sm text-text">{item.email ?? "Từ khung chat"}</p>
           {item.phone && <p className="text-xs text-text-muted">{item.phone}</p>}
         </div>
       ),

@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppButton, FormInput, Spinner, useToast } from "@/components/ui";
+import { ChatbotSection } from "@/features/chatbot/ChatbotSection";
 import {
   useAiSettings,
   useSaveAiSettings,
@@ -92,7 +93,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <form onSubmit={onSave} className="mx-auto max-w-2xl space-y-6 py-6">
+    <div className="mx-auto max-w-2xl space-y-6 py-6">
+      <form onSubmit={onSave} className="space-y-6">
       <div>
         <h1 className="text-xl font-bold text-text">Cấu hình hệ thống</h1>
         <p className="mt-1 text-sm text-text-muted">
@@ -174,6 +176,8 @@ export default function SettingsPage() {
           Lưu thay đổi
         </AppButton>
       </div>
-    </form>
+      </form>
+      <ChatbotSection />
+    </div>
   );
 }

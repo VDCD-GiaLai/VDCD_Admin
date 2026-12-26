@@ -135,7 +135,7 @@ export default function LeadDetailPage() {
               <InfoRow
                 label="Email"
                 value={
-                  <span className="break-all">{lead.email}</span>
+                  <span className="break-all">{lead.email ?? "Không có"}</span>
                 }
               />
               <InfoRow label="Số điện thoại" value={lead.phone || "—"} />

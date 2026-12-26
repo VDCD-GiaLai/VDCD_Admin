@@ -5,7 +5,8 @@
 export interface Lead {
   id: string;
   fullName: string;
-  email: string;
+  /** Lead từ khung chat không có email */
+  email: string | null;
   phone: string | null;
   subject: string | null;
   message: string | null;
