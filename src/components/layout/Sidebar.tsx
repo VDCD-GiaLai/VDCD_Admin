@@ -178,6 +178,20 @@ const MENU_ITEMS: MenuItem[] = [
     ],
   },
 
+  {
+    label: "Chăm sóc khách",
+    type: "section",
+    roles: ["superadmin"],
+    children: [
+      {
+        label: "Chat khách hàng",
+        href: "/chat",
+        roles: ["superadmin"],
+        icon: <ContactIcon />,
+      },
+    ],
+  },
+
   // 4. BLOG & SEO
   {
     label: "Blog & SEO",

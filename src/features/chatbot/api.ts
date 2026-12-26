@@ -8,6 +8,13 @@ export interface ChatbotSettings {
   chatwootUrl: string;
   hasBotToken: boolean;
   webhookPath: string;
+  zaloAppId: string;
+  zaloInbox: string;
+  hasZaloAppSecret: boolean;
+  hasZaloOaSecret: boolean;
+  hasZaloRefreshToken: boolean;
+  zaloWebhookPath: string;
+  zaloOutboundPath: string;
 }
 
 export interface ChatbotUpdate {
@@ -15,6 +22,11 @@ export interface ChatbotUpdate {
   tone?: string;
   chatwootUrl?: string;
   botToken?: string;
+  zaloAppId?: string;
+  zaloAppSecret?: string;
+  zaloOaSecret?: string;
+  zaloRefreshToken?: string;
+  zaloInbox?: string;
 }
 
 export interface ChatTurn {

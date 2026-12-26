@@ -44,6 +44,28 @@ function ChatbotForm({ data }: { data: ChatbotSettings }) {
       onError: fail("Lỗi cập nhật"),
     });
 
+  const copy = (path: string) =>
+    navigator.clipboard
+      .writeText(path)
+      .then(() => toast({ title: "Đã chép", color: "success" }));
+
+  const secret = (
+    field: "zaloAppSecret" | "zaloOaSecret" | "zaloRefreshToken",
+    label: string,
+    saved: boolean,
+  ) => (
+    <FormInput
+      label={label}
+      type="password"
+      autoComplete="new-password"
+      placeholder={saved ? "Đã lưu. Để trống nếu không đổi" : ""}
+      value={draft[field] ?? ""}
+      onChange={(e) =>
+        setDraft({ ...draft, [field]: e.target.value || undefined })
+      }
+    />
+  );
+
   const onAsk = () => {
     const text = question.trim();
     if (!text || ask.isPending) return;
@@ -68,11 +90,25 @@ function ChatbotForm({ data }: { data: ChatbotSettings }) {
 
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
+      {data.chatwootUrl ? (
+        <a
+          href={data.chatwootUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-white"
+        >
+          Mở hộp thư chat
+        </a>
+      ) : (
+        <p className="text-sm text-text-muted">
+          Lưu địa chỉ Chatwoot bên dưới để mở được hộp thư chat.
+        </p>
+      )}
       <div>
         <h2 className="text-base font-semibold text-text">Chatbot tư vấn</h2>
         <p className="mt-1 text-sm text-text-muted">
           Bot trả lời khách qua Chatwoot, chỉ dùng nội dung đã đăng trên
-          website. Cần lưu Gemini API key ở phần trên.
+          website. Cần lưu Gemini API key ở trang Cấu hình hệ thống.
         </p>
       </div>
 
@@ -121,15 +157,59 @@ function ChatbotForm({ data }: { data: ChatbotSettings }) {
           type="button"
           variant="outline"
           className="mt-2"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(data.webhookPath)
-              .then(() => toast({ title: "Đã chép", color: "success" }))
-          }
+          onClick={() => copy(data.webhookPath)}
         >
           Chép đường dẫn
         </AppButton>
       </div>
+      <details className="rounded-md border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium text-text">
+          Kênh Zalo OA
+        </summary>
+        <div className="mt-3 space-y-4">
+          <p className="text-sm text-text-muted">
+            Cần OA đã xác thực và hộp thư kiểu API trong Chatwoot.
+          </p>
+          <FormInput
+            label="App ID"
+            inputMode="numeric"
+            value={draft.zaloAppId ?? data.zaloAppId}
+            onChange={(e) =>
+              setDraft({ ...draft, zaloAppId: e.target.value.trim() })
+            }
+          />
+          {secret("zaloAppSecret", "Khóa ứng dụng", data.hasZaloAppSecret)}
+          {secret("zaloOaSecret", "OA secret key", data.hasZaloOaSecret)}
+          {secret(
+            "zaloRefreshToken",
+            "Refresh token",
+            data.hasZaloRefreshToken,
+          )}
+          <FormInput
+            label="Inbox Identifier của hộp thư Zalo"
+            value={draft.zaloInbox ?? data.zaloInbox}
+            onChange={(e) =>
+              setDraft({ ...draft, zaloInbox: e.target.value.trim() })
+            }
+          />
+          <div className="flex flex-wrap gap-2">
+            <AppButton
+              type="button"
+              variant="outline"
+              onClick={() => copy(data.zaloWebhookPath)}
+            >
+              Chép đường dẫn khai với Zalo
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="outline"
+              onClick={() => copy(data.zaloOutboundPath)}
+            >
+              Chép đường dẫn trả lời ra Zalo
+            </AppButton>
+          </div>
+        </div>
+      </details>
       <div className="flex justify-end">
         <AppButton
           type="button"
